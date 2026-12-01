@@ -1,11 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useOperaciones, type HuespedFila } from '../../data/reservas';
+import { useToast } from '../../ui/Toast';
 import { dinero, fechaCorta } from '../../lib/format';
 import { Icon } from '../../ui/Icon';
 import { Aviso, Boton, ErrorCarga, Hoja, Skeleton } from '../../ui/kit';
 import type { Inicio } from './HojaNueva';
 import { ChipReserva } from './piezas';
-import type { EstadoReserva } from './logica';
+import { emailValido, normalizarEmail, type EstadoReserva } from './logica';
 
 type Estancia = { id: string; codigo: string; numero: string; entrada: string; salida: string; estado: EstadoReserva; total: number | null };
 
@@ -83,6 +84,10 @@ export function Huespedes({ onNueva, onAbrirReserva }: { onNueva: (i: Inicio) =>
         <HojaHuesped
           h={abierto}
           onCerrar={() => setAbierto(null)}
+          onGuardado={(nuevo) => {
+            setAbierto(nuevo);
+            setLista((l) => l && l.map((x) => (x.id === nuevo.id ? nuevo : x)));
+          }}
           onNueva={() => {
             const h = abierto;
             setAbierto(null);
@@ -98,8 +103,21 @@ export function Huespedes({ onNueva, onAbrirReserva }: { onNueva: (i: Inicio) =>
   );
 }
 
-function HojaHuesped({ h, onCerrar, onNueva, onAbrirReserva }: { h: HuespedFila; onCerrar: () => void; onNueva: () => void; onAbrirReserva: (id: string) => void }) {
+function HojaHuesped({
+  h,
+  onCerrar,
+  onGuardado,
+  onNueva,
+  onAbrirReserva,
+}: {
+  h: HuespedFila;
+  onCerrar: () => void;
+  onGuardado: (h: HuespedFila) => void;
+  onNueva: () => void;
+  onAbrirReserva: (id: string) => void;
+}) {
   const ops = useOperaciones();
+  const [editando, setEditando] = useState(false);
   const [est, setEst] = useState<Estancia[] | null | 'error'>(null);
   useEffect(() => {
     let vivo = true;
@@ -108,6 +126,20 @@ function HojaHuesped({ h, onCerrar, onNueva, onAbrirReserva }: { h: HuespedFila;
       vivo = false;
     };
   }, [ops, h.id]);
+
+  if (editando)
+    return (
+      <Hoja titulo="Editar huésped" onCerrar={() => setEditando(false)}>
+        <FormHuesped
+          h={h}
+          onCancelar={() => setEditando(false)}
+          onGuardado={(nuevo) => {
+            onGuardado(nuevo);
+            setEditando(false);
+          }}
+        />
+      </Hoja>
+    );
 
   return (
     <Hoja titulo={h.nombre} onCerrar={onCerrar}>
@@ -137,6 +169,9 @@ function HojaHuesped({ h, onCerrar, onNueva, onAbrirReserva }: { h: HuespedFila;
           </div>
         )}
       </dl>
+      <Boton variante="quiet" icono="editar" onClick={() => setEditando(true)}>
+        Editar datos
+      </Boton>
       <h3 className="rv-sub">Estancias</h3>
       {est === null ? (
         <Skeleton h="6rem" />
@@ -168,5 +203,70 @@ function HojaHuesped({ h, onCerrar, onNueva, onAbrirReserva }: { h: HuespedFila;
         </Boton>
       </div>
     </Hoja>
+  );
+}
+
+/** Corregir los datos de un huésped: los mismos campos que al crearlo. */
+function FormHuesped({ h, onCancelar, onGuardado }: { h: HuespedFila; onCancelar: () => void; onGuardado: (h: HuespedFila) => void }) {
+  const ops = useOperaciones();
+  const toast = useToast();
+  const [d, setD] = useState({ nombre: h.nombre, telefono: h.telefono ?? '', email: h.email ?? '', documento: h.documento ?? '', procedencia: h.procedencia ?? '' });
+  const [error, setError] = useState('');
+  const [guardando, setGuardando] = useState(false);
+  const poner = (k: keyof typeof d) => (e: { target: { value: string } }) => setD((x) => ({ ...x, [k]: e.target.value }));
+  const correoMal = !emailValido(normalizarEmail(d.email));
+
+  async function guardar(e: FormEvent) {
+    e.preventDefault();
+    if (!d.nombre.trim()) return setError('Escribe el nombre del huésped.');
+    if (correoMal) return setError('Revisa el correo, por ejemplo nombre@correo.com.');
+    setError('');
+    setGuardando(true);
+    const r = await ops.editarHuesped(h.id, d);
+    setGuardando(false);
+    if (!r.ok) return setError(r.mensaje);
+    toast.avisar(`Guardamos los datos de ${r.valor.nombre}`);
+    onGuardado(r.valor);
+  }
+
+  return (
+    <form className="pila rv-form" onSubmit={(e) => void guardar(e)} noValidate>
+      <div className="campo">
+        <label htmlFor="eh-nombre">Nombre completo</label>
+        <input id="eh-nombre" className="input" autoComplete="name" value={d.nombre} onChange={poner('nombre')} />
+      </div>
+      <div className="campo">
+        <label htmlFor="eh-tel">Teléfono o WhatsApp</label>
+        <input id="eh-tel" className="input" type="tel" inputMode="tel" autoComplete="tel" placeholder="099 123 4567" value={d.telefono} onChange={poner('telefono')} />
+      </div>
+      <div className="campo">
+        <label htmlFor="eh-email">Correo electrónico (opcional)</label>
+        <input id="eh-email" className="input" type="email" inputMode="email" autoComplete="email" placeholder="nombre@correo.com" value={d.email} onChange={poner('email')} aria-invalid={correoMal} />
+        {correoMal && <p className="campo__error">Revisa el correo, por ejemplo nombre@correo.com.</p>}
+      </div>
+      <div className="rv-par">
+        <div className="campo">
+          <label htmlFor="eh-doc">Cédula o pasaporte</label>
+          <input id="eh-doc" className="input" value={d.documento} onChange={poner('documento')} />
+        </div>
+        <div className="campo">
+          <label htmlFor="eh-proc">De dónde viene</label>
+          <input id="eh-proc" className="input" placeholder="Quito, Cali…" value={d.procedencia} onChange={poner('procedencia')} />
+        </div>
+      </div>
+      {error && (
+        <p className="campo__error" role="alert">
+          {error}
+        </p>
+      )}
+      <div className="hoja__acciones">
+        <Boton type="submit" huge icono="check" cargando={guardando}>
+          Guardar cambios
+        </Boton>
+        <Boton variante="ghost" onClick={onCancelar}>
+          Cancelar
+        </Boton>
+      </div>
+    </form>
   );
 }

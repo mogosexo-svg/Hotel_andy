@@ -320,6 +320,24 @@ export function useOperaciones() {
       return error ? mal(error) : bien({ fotoFallo });
     },
 
+    /** Corrige los datos de un huésped. El teléfono lo normaliza la base (trigger). */
+    async editarHuesped(id: string, d: NuevoHuesped): Promise<Resultado<HuespedFila>> {
+      const { data, error } = await supabase
+        .from('huespedes')
+        .update({
+          nombre: d.nombre.trim(),
+          documento: d.documento.trim() || null,
+          telefono: d.telefono.trim() || null,
+          email: normalizarEmail(d.email) || null,
+          procedencia: d.procedencia.trim() || null,
+        })
+        .eq('id', id)
+        .eq('hotel_id', hotelId)
+        .select('id, nombre, documento, telefono, email, procedencia')
+        .single();
+      return error ? mal(error) : bien(data);
+    },
+
     async estancias(huespedId: string): Promise<Resultado<{ id: string; codigo: string; numero: string; entrada: string; salida: string; estado: EstadoReserva; total: number | null }[]>> {
       const { data, error } = await supabase
         .from('reservas')
