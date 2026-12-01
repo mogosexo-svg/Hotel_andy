@@ -128,7 +128,7 @@ export function useAcciones() {
       return data as unknown as CuentaReserva;
     }
 
-    async function checkOut(c: CuartoRef, reservaId: string, medio: 'efectivo' | 'transferencia' | null): Promise<boolean> {
+    async function checkOut(c: CuartoRef, reservaId: string, medio: 'efectivo' | 'transferencia' | 'tarjeta' | null): Promise<boolean> {
       const revertir = cambiarLocal(c.id, 'por_limpiar');
       const { error } = await supabase.rpc('check_out', { p_reserva: reservaId, p_medio_consumos: medio ?? undefined });
       if (error) {

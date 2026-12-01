@@ -176,11 +176,11 @@ export function FormSalida({
   numero: string;
   reservaId: string;
   onAtras: () => void;
-  onHecho: (medio: 'efectivo' | 'transferencia' | null) => Promise<unknown>;
+  onHecho: (medio: 'efectivo' | 'transferencia' | 'tarjeta' | null) => Promise<unknown>;
 }) {
   const acc = useAcciones();
   const [cuenta, setCuenta] = useState<CuentaReserva | null | undefined>(undefined);
-  const [medio, setMedio] = useState<'efectivo' | 'transferencia' | 'despues'>('efectivo');
+  const [medio, setMedio] = useState<'efectivo' | 'transferencia' | 'tarjeta' | 'despues'>('efectivo');
   const [enviando, setEnviando] = useState(false);
 
   useEffect(() => {
@@ -243,6 +243,7 @@ export function FormSalida({
             [
               ['efectivo', 'Cobrar ahora en efectivo'],
               ['transferencia', 'Cobrar ahora por transferencia'],
+              ['tarjeta', 'Cobrar ahora con tarjeta'],
               ['despues', 'Dejarlos pendientes'],
             ] as const
           ).map(([v, t]) => (
