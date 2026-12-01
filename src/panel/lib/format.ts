@@ -1,7 +1,7 @@
 const TZ = 'America/Guayaquil';
 
-/** Dinero en USD desde centavos: $1.250 · $1.250,50 */
-export function dinero(centavos: number | null | undefined): string {
+/** Dinero en USD desde centavos: $1.250 · $1.250,50. `conCentavos` siempre muestra los dos decimales (reportes de caja). */
+export function dinero(centavos: number | null | undefined, conCentavos = false): string {
   if (centavos == null) return '—';
   const neg = centavos < 0;
   const abs = Math.abs(Math.round(centavos));
@@ -9,7 +9,7 @@ export function dinero(centavos: number | null | undefined): string {
     .toString()
     .replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   const cents = abs % 100;
-  return `${neg ? '-' : ''}$${enteros}${cents ? ',' + String(cents).padStart(2, '0') : ''}`;
+  return `${neg ? '-' : ''}$${enteros}${cents || conCentavos ? ',' + String(cents).padStart(2, '0') : ''}`;
 }
 
 /** Centavos → texto editable: 150 → "1,50"; 200 → "2"; null → "". */

@@ -5,8 +5,11 @@ import { usePerfil } from '../../data/sesion';
 import { pedirPestanaReservas } from '../../data/reservas';
 import type { ReporteVista } from '../../data/caja';
 import { mensajeError } from '../../lib/errores';
-import { dinero } from '../../lib/format';
+import { dinero as dineroCorto } from '../../lib/format';
 import { Aviso, Boton, Hoja, Skeleton } from '../../ui/kit';
+
+// En el reporte todo lleva centavos, como en el papel ($2,00, no $2).
+const dinero = (c: number | null | undefined) => dineroCorto(c, true);
 import { Icon } from '../../ui/Icon';
 import { agruparPorMedio, comparar, nombreTurno, type FilaReporte, type Comparacion } from './logica';
 
