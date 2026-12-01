@@ -103,7 +103,8 @@ select is((select (f ->> 'saldo')::int from jsonb_array_elements(:'r'::jsonb -> 
   20000 + 448 - 999 - 5000 - 3000, 'saldo = total + consumos al cuarto sin cobrar − todos los pagos');
 select is(:'r'::jsonb -> 'por_medio', '[
   {"medio": "efectivo", "valor": 5390, "iva": 58, "total": 5448, "n": 2},
-  {"medio": "transferencia", "valor": 3087, "iva": 13, "total": 3100, "n": 2}]'::jsonb, 'por medio: suma de las filas');
+  {"medio": "transferencia", "valor": 3087, "iva": 13, "total": 3100, "n": 2},
+  {"medio": "tarjeta", "valor": 0, "iva": 0, "total": 0, "n": 0}]'::jsonb, 'por medio: suma de las filas, siempre los tres medios');
 select is(:'r'::jsonb -> 'total', '{"valor": 8477, "iva": 71, "total": 8548, "n": 4}'::jsonb, 'total del reporte');
 select is(:'r'::jsonb -> 'por_cobrar', jsonb_build_object('centavos', (20000 + 448 - 8999) + 6000, 'reservas', 2),
   'por cobrar: saldos > 0 de reservas no canceladas (la cancelada no cuenta)');

@@ -81,7 +81,7 @@ select is((:'c1'::jsonb ->> 'diferencia_centavos')::int, -200, 'diferencia con s
 select is((:'c1'::jsonb ->> 'cerrado_por')::uuid, :'u_rec'::uuid, 'guarda quién cerró');
 select is(split_part(:'c1'::jsonb ->> 'mensaje', e'\n', 1) like '*Cierre de la tarde · ' || :'hotel' || ' · % %, __:__*', true,
   'título con turno, hotel, día y hora');
-select is(split_part(:'c1'::jsonb ->> 'mensaje', e'\n', 2), 'Entró: $86,00 (efectivo $55,00 · transferencias $31,00)', 'línea de lo que entró');
+select is(split_part(:'c1'::jsonb ->> 'mensaje', e'\n', 2), 'Entró: $55,00 en efectivo · $31,00 en transferencias', 'línea de lo que entró');
 select is(split_part(:'c1'::jsonb ->> 'mensaje', e'\n', 3), 'Caja: contado $53,00, faltan $2,00', 'faltan');
 select is(split_part(:'c1'::jsonb ->> 'mensaje', e'\n', 4), 'Ventas: 3 Cervezas, 1 Agua ($8,50)',
   'ventas por producto: incluye lo cargado al cuarto, no las anuladas');

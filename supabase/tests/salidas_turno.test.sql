@@ -65,9 +65,9 @@ prepare cero as select registrar_salidas_turno(:'h', jsonb_build_array(
   jsonb_build_object('producto_id', :'papel', 'cantidad', 1), jsonb_build_object('producto_id', :'agua', 'cantidad', 0)));
 select throws_ok('cero', 'P0001', 'La cantidad tiene que ser mayor que 0', 'cantidad 0 no pasa');
 select is((select stock from productos where id = :'papel'), 11::numeric, 'si un producto falla no se anota ninguno');
-prepare tarjeta as select registrar_salidas_turno(:'h', jsonb_build_array(
-  jsonb_build_object('producto_id', :'agua', 'cantidad', 1, 'medio', 'tarjeta')));
-select throws_ok('tarjeta', 'P0001', 'La forma de pago es efectivo o transferencia', 'medio inválido no pasa');
+prepare cheque as select registrar_salidas_turno(:'h', jsonb_build_array(
+  jsonb_build_object('producto_id', :'agua', 'cantidad', 1, 'medio', 'cheque')));
+select throws_ok('cheque', 'P0001', 'La forma de pago es efectivo, transferencia o tarjeta', 'medio inválido no pasa');
 prepare ajeno as select registrar_salidas_turno(:'h', jsonb_build_array(jsonb_build_object('producto_id', :'cola_b', 'cantidad', 1)));
 select throws_ok('ajeno', 'P0001', 'Ese producto no está activo en este hotel', 'producto de otro hotel no pasa');
 select tests.salir();

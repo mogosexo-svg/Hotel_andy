@@ -241,6 +241,7 @@ export type Database = {
           id: string;
           mensaje: string;
           nota: string | null;
+          tarjeta_centavos: number;
           total_centavos: number | null;
           transferencia_centavos: number;
           turno: string;
@@ -259,6 +260,7 @@ export type Database = {
           id?: string;
           mensaje: string;
           nota?: string | null;
+          tarjeta_centavos?: number;
           total_centavos?: never;
           transferencia_centavos: number;
           turno: string;
@@ -276,6 +278,7 @@ export type Database = {
           id?: string;
           mensaje?: string;
           nota?: string | null;
+          tarjeta_centavos?: number;
           total_centavos?: never;
           transferencia_centavos?: number;
           turno?: string;
@@ -1628,6 +1631,27 @@ export type Database = {
         Args: { p_hotel: string; p_noche: string; p_tarde: string };
         Returns: Json;
       };
+      habitaciones_ocupadas: {
+        Args: { p_hotel: string };
+        Returns: {
+          check_in_en: string;
+          codigo: string;
+          entrada: string;
+          estado: Database["public"]["Enums"]["estado_reserva"];
+          habitacion_id: string;
+          huesped: string;
+          numero: string;
+          pagado_centavos: number;
+          personas: number;
+          piso: number;
+          reserva_id: string;
+          saldo_centavos: number;
+          salida: string;
+          telefono: string;
+          tipo: string;
+          total_centavos: number;
+        }[];
+      };
       liberar_mantenimiento: {
         Args: { p_habitacion: string };
         Returns: undefined;
@@ -1698,7 +1722,7 @@ export type Database = {
       fuente_reserva:
         "whatsapp" | "telefono" | "web" | "booking" | "airbnb" | "walk_in";
       kit_por: "limpieza" | "persona";
-      medio_pago: "efectivo" | "transferencia";
+      medio_pago: "efectivo" | "transferencia" | "tarjeta";
       rol_usuario: "duena" | "recepcion" | "limpieza";
       tipo_alerta:
         | "stock_bajo"
@@ -1868,7 +1892,7 @@ export const Constants = {
         "walk_in",
       ],
       kit_por: ["limpieza", "persona"],
-      medio_pago: ["efectivo", "transferencia"],
+      medio_pago: ["efectivo", "transferencia", "tarjeta"],
       rol_usuario: ["duena", "recepcion", "limpieza"],
       tipo_alerta: [
         "stock_bajo",
