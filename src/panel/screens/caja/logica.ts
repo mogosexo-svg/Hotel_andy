@@ -113,9 +113,9 @@ export interface GrupoMedio extends TotalReporte {
   filas: FilaReporte[];
 }
 
-/** Efectivo primero y transferencia después, cada bloque con su subtotal (suma de las filas ya redondeadas). */
+/** Efectivo, transferencia y tarjeta, cada bloque con su subtotal (suma de las filas ya redondeadas). */
 export function agruparPorMedio(filas: FilaReporte[]): GrupoMedio[] {
-  return (['efectivo', 'transferencia'] as const).map((medio) => {
+  return (['efectivo', 'transferencia', 'tarjeta'] as const).map((medio) => {
     const g = filas.filter((f) => f.medio === medio);
     return { medio, filas: g, valor: suma(g, 'valor'), iva: suma(g, 'iva'), total: suma(g, 'total') };
   });

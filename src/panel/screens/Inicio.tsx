@@ -8,6 +8,7 @@ import { nombreTurno } from './caja/logica';
 import { nivelStock } from '../lib/stock';
 import type { Pagina } from '../nav';
 import { Aviso, BarraStock, Boton, ErrorCarga, Skeleton } from '../ui/kit';
+import { pedirAccionInsumos } from '../data/insumos';
 import { pedirVistaCuartos } from '../data/ocupadas';
 import { Icon } from '../ui/Icon';
 import { GraficoOcupacion, GraficoCanales } from './graficos';
@@ -90,6 +91,15 @@ export function Inicio({ ir, porRevisar, cierre }: { ir: (p: Pagina) => void; po
           </h1>
           <p className="pantalla__sub">Así está el hotel ahora</p>
         </div>
+        <Boton
+          icono="dinero"
+          onClick={() => {
+            pedirAccionInsumos('venta');
+            ir('inventario');
+          }}
+        >
+          Vender
+        </Boton>
       </header>
 
       {error ? (

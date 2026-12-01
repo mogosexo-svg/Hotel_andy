@@ -1017,6 +1017,9 @@ p.ins-alerta .ico {
 .ins-opciones--2 {
   grid-template-columns: 1fr 1fr;
 }
+.ins-opciones--3 {
+  grid-template-columns: repeat(3, 1fr);
+}
 .sal-sec {
   display: grid;
   gap: var(--s-3);

@@ -26,7 +26,7 @@ import {
 const dinero = (c: number | null | undefined) => dineroCorto(c, true);
 
 type Modo = "ver" | "cargo" | "cobrar" | { quitar: ItemCuenta };
-type Medio = "efectivo" | "transferencia";
+type Medio = "efectivo" | "transferencia" | "tarjeta";
 export type Datos = {
   documento: string | null;
   telefono: string | null;
@@ -556,7 +556,7 @@ function FormCobrar({
     setEnviando(false);
     if (!res.ok) return setError(res.mensaje);
     toast.avisar(
-      `Cobraste ${dinero(res.valor)} en ${medio === "efectivo" ? "efectivo" : "transferencia"}`,
+      `Cobraste ${dinero(res.valor)} en ${medio === "tarjeta" ? "con tarjeta" : "en " + medio}`,
     );
     onHecho();
   }
@@ -572,6 +572,7 @@ function FormCobrar({
           [
             ["efectivo", "Efectivo"],
             ["transferencia", "Transferencia"],
+            ["tarjeta", "Tarjeta"],
           ] as const
         ).map(([v, t]) => (
           <label key={v} className={`opcion ${medio === v ? "is-on" : ""}`}>

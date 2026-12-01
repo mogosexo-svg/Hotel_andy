@@ -70,6 +70,9 @@
   line-height: 1.1;
   overflow-wrap: anywhere;
 }
+.caja-cifras__tarjeta {
+  grid-column: 1 / -1;
+}
 .caja-cifras__total {
   grid-column: 1 / -1;
   padding-top: var(--s-3);
@@ -327,8 +330,9 @@
 
 @media (min-width: 700px) {
   .caja-cifras {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
+  .caja-cifras__tarjeta,
   .caja-cifras__total {
     grid-column: auto;
     padding-top: 0;

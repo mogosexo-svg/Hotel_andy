@@ -287,7 +287,7 @@ function FormPago({ r, cuenta, onAtras, onHecho }: { r: ReservaVista; cuenta: Cu
   const toast = useToast();
   const [pct, setPct] = useState(50);
   const [texto, setTexto] = useState('');
-  const [medio, setMedio] = useState<'efectivo' | 'transferencia'>('transferencia');
+  const [medio, setMedio] = useState<'efectivo' | 'transferencia' | 'tarjeta'>('transferencia');
   const [foto, setFoto] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
@@ -355,6 +355,7 @@ function FormPago({ r, cuenta, onAtras, onHecho }: { r: ReservaVista; cuenta: Cu
           [
             ['transferencia', 'Transferencia'],
             ['efectivo', 'Efectivo'],
+            ['tarjeta', 'Tarjeta'],
           ] as const
         ).map(([v, t]) => (
           <label key={v} className={`opcion ${medio === v ? 'is-on' : ''}`}>

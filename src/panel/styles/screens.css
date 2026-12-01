@@ -836,3 +836,14 @@
     transform: translate3d(var(--dx, 0px), 8px, 0);
   }
 }
+
+/* Inicio: el botón Vender va al lado del saludo */
+.pantalla--inicio .pantalla__cab {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+.pantalla--inicio .pantalla__cab .btn {
+  flex-shrink: 0;
+}

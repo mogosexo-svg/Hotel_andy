@@ -63,7 +63,7 @@ export function MedidorOcupacion({ pct, ocupados, total, libres }: { pct: number
             <small>%</small>
           </span>
           <span className="medidor__de">
-            {ocupados} de {total} cuartos
+            {ocupados} de {total} habitaciones
           </span>
         </span>
       </div>

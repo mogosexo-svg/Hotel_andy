@@ -1,47 +1,36 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { usePerfil } from './sesion';
 import { useCuartos } from './cuartos';
-import { armarOcupadas, type Ocupada } from '../lib/ocupadas';
+import { normalizarOcupadas, type Ocupada } from '../lib/ocupadas';
 
-/**
- * Habitaciones ocupadas con huésped y saldo. Único punto de carga: cuando exista la RPC `habitaciones_ocupadas`
- * (devuelve `Ocupada[]`), basta cambiar el cuerpo de esta función.
- */
-export async function cargarOcupadas(hotelId: string, cuartos: { id: string; numero: string; piso: number; tipo: string; estado: string }[]): Promise<Ocupada[]> {
-  const { data, error } = await supabase
-    .from('reservas')
-    .select('id, codigo, habitacion_id, entrada, salida, personas, check_in_en, total_centavos, huespedes(nombre, telefono), pagos(monto_centavos), consumos(total_centavos, medio, anulado_en)')
-    .eq('hotel_id', hotelId)
-    .eq('estado', 'en_curso');
+/** Habitaciones ocupadas con huésped y saldo (RPC `habitaciones_ocupadas`). */
+export async function cargarOcupadas(hotelId: string): Promise<Ocupada[]> {
+  const { data, error } = await supabase.rpc('habitaciones_ocupadas', { p_hotel: hotelId });
   if (error) throw error;
-  return armarOcupadas(data ?? [], cuartos);
+  return normalizarOcupadas((data ?? []) as Ocupada[]);
 }
 
 /** Lista viva: se vuelve a pedir cuando cambian reservas, pagos, consumos o el estado de las habitaciones. */
 export function useOcupadas() {
   const { hotelId } = usePerfil();
-  const { cuartos, tick } = useCuartos();
+  const { tick } = useCuartos();
   const [lista, setLista] = useState<Ocupada[] | null>(null);
   const [error, setError] = useState(false);
   const [intento, setIntento] = useState(0);
-  const cuartosRef = useRef(cuartos);
-  cuartosRef.current = cuartos;
-  const hayCuartos = cuartos.length > 0;
 
   const cargar = useCallback(
-    () => cargarOcupadas(hotelId, cuartosRef.current).then((l) => (setLista(l), setError(false))),
+    () => cargarOcupadas(hotelId).then((l) => (setLista(l), setError(false))),
     [hotelId],
   );
 
   useEffect(() => {
-    if (!hayCuartos) return;
     let vivo = true;
     cargar().catch(() => vivo && setError(true));
     return () => {
       vivo = false;
     };
-  }, [cargar, hayCuartos, tick, intento]);
+  }, [cargar, tick, intento]);
 
   useEffect(() => {
     let espera = 0;

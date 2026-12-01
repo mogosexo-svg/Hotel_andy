@@ -146,6 +146,9 @@ export function Venta({ api, inicial, onCerrar }: { api: InsumosApi; inicial?: s
                   <button type="button" className="ins-pago" disabled={trabajando} onClick={() => void vender({ medio: 'transferencia' }, 'por transferencia')}>
                     <Icon name="dinero" /> Pagó por transferencia
                   </button>
+                  <button type="button" className="ins-pago" disabled={trabajando} onClick={() => void vender({ medio: 'tarjeta' }, 'con tarjeta')}>
+                    <Icon name="dinero" /> Pagó con tarjeta
+                  </button>
                   <button type="button" className="ins-pago ins-pago--cuarto" disabled={trabajando} onClick={() => setAlCuarto(true)}>
                     <Icon name="cama" /> Cargar a la habitación
                   </button>

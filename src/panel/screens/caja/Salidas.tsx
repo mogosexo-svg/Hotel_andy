@@ -115,10 +115,10 @@ export function Salidas({ onCerrar, onGuardado, modo = 'turno' }: { onCerrar: ()
                 </h3>
                 <div className="campo">
                   <span className="campo__etiqueta">¿Cómo pagaron?</span>
-                  <div className="ins-opciones ins-opciones--2" role="radiogroup" aria-label="Cómo pagaron">
-                    {(['efectivo', 'transferencia'] as const).map((m) => (
+                  <div className="ins-opciones ins-opciones--3" role="radiogroup" aria-label="Cómo pagaron">
+                    {(['efectivo', 'transferencia', 'tarjeta'] as const).map((m) => (
                       <button key={m} type="button" role="radio" aria-checked={medio === m} className="ins-opcion" onClick={() => setMedio(m)}>
-                        {m === 'efectivo' ? 'Efectivo' : 'Transferencia'}
+                        {m === 'efectivo' ? 'Efectivo' : m === 'transferencia' ? 'Transferencia' : 'Tarjeta'}
                       </button>
                     ))}
                   </div>

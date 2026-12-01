@@ -23,6 +23,8 @@ const SENTIDO: Record<Comparacion['sentido'], { clase: string; icono: 'sale' | '
   igual: { clase: 'e-mantenimiento', icono: 'check' },
 };
 
+const NOMBRE_MEDIO = { efectivo: 'Efectivo', transferencia: 'Transferencia', tarjeta: 'Tarjeta' } as const;
+
 function Concepto({ f }: { f: FilaReporte }) {
   if (!f.concepto) return null;
   return <small>{f.cantidad && f.cantidad > 1 ? `${f.cantidad} × ${f.concepto}` : f.concepto}</small>;
@@ -64,7 +66,7 @@ function Tabla({ filas }: { filas: FilaReporte[] }) {
           <tbody key={g.medio}>
             <tr className="rep-grupo">
               <th colSpan={8} scope="colgroup">
-                {g.medio === 'efectivo' ? 'Efectivo' : 'Transferencia'}
+                {NOMBRE_MEDIO[g.medio]}
               </th>
             </tr>
             {g.filas.length === 0 && (
@@ -95,7 +97,7 @@ function Tabla({ filas }: { filas: FilaReporte[] }) {
                   {f.saldo == null ? '—' : dinero(f.saldo)}
                 </td>
                 <td data-l="Pago" className="rep-medio">
-                  {f.medio === 'efectivo' ? 'Efectivo' : 'Transferencia'}
+                  {NOMBRE_MEDIO[f.medio]}
                 </td>
               </tr>
             ))}
@@ -138,23 +140,30 @@ function Tabla({ filas }: { filas: FilaReporte[] }) {
   );
 }
 
-function BarraMedios({ ef, tr }: { ef: number; tr: number }) {
-  const suma = ef + tr;
+function BarraMedios({ ef, tr, ta }: { ef: number; tr: number; ta: number }) {
+  const suma = ef + tr + ta;
   if (suma <= 0) return null;
   const pe = Math.round((ef / suma) * 100);
+  const pt = Math.round((tr / suma) * 100);
+  const pc = Math.max(0, 100 - pe - pt);
+  const partes = [
+    { k: 'ef', t: 'Efectivo', v: ef, p: pe },
+    { k: 'tr', t: 'Transferencia', v: tr, p: pt },
+    { k: 'ta', t: 'Tarjeta', v: ta, p: pc },
+  ];
   return (
     <div className="rep-medios">
-      <div className="rep-barra" role="img" aria-label={`Efectivo ${pe} %, transferencia ${100 - pe} %`}>
-        <span style={{ flexGrow: ef }} className="rep-barra__ef" />
-        <span style={{ flexGrow: tr }} className="rep-barra__tr" />
+      <div className="rep-barra" role="img" aria-label={partes.map((x) => `${x.t} ${x.p} %`).join(', ')}>
+        {partes.filter((x) => x.v > 0).map((x) => (
+          <span key={x.k} style={{ flexGrow: x.v }} className={`rep-barra__${x.k}`} />
+        ))}
       </div>
       <ul className="rep-leyenda">
-        <li>
-          <i className="rep-barra__ef" aria-hidden="true" /> Efectivo {dinero(ef)} · {pe} %
-        </li>
-        <li>
-          <i className="rep-barra__tr" aria-hidden="true" /> Transferencia {dinero(tr)} · {100 - pe} %
-        </li>
+        {partes.map((x) => (
+          <li key={x.k}>
+            <i className={`rep-barra__${x.k}`} aria-hidden="true" /> {x.t} {dinero(x.v)} · {x.p} %
+          </li>
+        ))}
       </ul>
     </div>
   );
@@ -166,6 +175,7 @@ function Documento({ vista, imprimir }: { vista: ReporteVista; imprimir?: boolea
   const comp = comparar(r.total.total, r.anterior_total);
   const efectivo = r.por_medio.find((m) => m.medio === 'efectivo')?.total ?? 0;
   const transf = r.por_medio.find((m) => m.medio === 'transferencia')?.total ?? 0;
+  const tarjeta = r.por_medio.find((m) => m.medio === 'tarjeta')?.total ?? 0;
   const cobrar = r.por_cobrar;
   return (
     <div className={`rep ${imprimir ? 'rep--imp' : ''}`}>
@@ -220,7 +230,7 @@ function Documento({ vista, imprimir }: { vista: ReporteVista; imprimir?: boolea
             </span>
           </div>
         )}
-        {!imprimir && <BarraMedios ef={efectivo} tr={transf} />}
+        {!imprimir && <BarraMedios ef={efectivo} tr={transf} ta={tarjeta} />}
       </div>
 
       {imprimir && (

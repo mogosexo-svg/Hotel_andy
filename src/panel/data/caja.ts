@@ -24,6 +24,7 @@ export interface ResumenCaja {
   hasta: string;
   efectivo_centavos: number;
   transferencia_centavos: number;
+  tarjeta_centavos: number;
   total_centavos: number;
   movimientos: Movimiento[];
   /** Usos y ventas anotados desde el último cierre. */

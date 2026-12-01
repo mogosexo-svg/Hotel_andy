@@ -80,7 +80,7 @@ export interface Cuadre {
   sin_costo: number;
   por_producto: { producto: string; categoria: string; cantidad: number; total_centavos: number; margen_centavos: number }[];
   por_categoria: { categoria: string; total_centavos: number }[];
-  por_medio: { medio: 'efectivo' | 'transferencia' | 'al_cuarto'; total_centavos: number }[];
+  por_medio: { medio: 'efectivo' | 'transferencia' | 'tarjeta' | 'al_cuarto'; total_centavos: number }[];
 }
 
 type Fila = Database['public']['Tables']['productos']['Row'];

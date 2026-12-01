@@ -147,6 +147,9 @@
 .rep-barra__tr {
   background: var(--serie-2);
 }
+.rep-barra__ta {
+  background: var(--serie-3);
+}
 .rep-leyenda {
   display: flex;
   flex-wrap: wrap;

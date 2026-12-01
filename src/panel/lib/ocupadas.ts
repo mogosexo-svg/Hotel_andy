@@ -1,8 +1,7 @@
 /** Lógica pura de "Quién está" y la lista de habitaciones ocupadas. La carga vive en data/ocupadas.ts. */
 import { dinero } from './format';
-import { saldoReserva } from '../screens/reservas/logica';
 
-/** Misma forma que devolverá la RPC `habitaciones_ocupadas`. */
+/** Misma forma que devuelve la RPC `habitaciones_ocupadas`. */
 export interface Ocupada {
   habitacion_id: string;
   numero: string;
@@ -22,56 +21,11 @@ export interface Ocupada {
   estado: string;
 }
 
-export interface FilaEnCurso {
-  id: string;
-  codigo: string;
-  habitacion_id: string;
-  entrada: string;
-  salida: string;
-  personas: number;
-  check_in_en: string | null;
-  total_centavos: number | null;
-  huespedes: { nombre: string; telefono: string | null } | null;
-  pagos: { monto_centavos: number }[];
-  consumos: { total_centavos: number | null; medio: string | null; anulado_en: string | null }[];
-}
-
-export interface CuartoMin {
-  id: string;
-  numero: string;
-  piso: number;
-  tipo: string;
-  estado: string;
-}
-
-/** Reservas en curso + habitaciones → lista de ocupadas; la que sale antes va primero. Ignora reservas sin habitación activa. */
-export function armarOcupadas(filas: FilaEnCurso[], cuartos: CuartoMin[]): Ocupada[] {
-  const porId = new Map(cuartos.map((c) => [c.id, c]));
+/** Filas de la RPC → lista de ocupadas: solo las en curso (la RPC trae también llegadas de hoy), la que sale antes va primero. */
+export function normalizarOcupadas(filas: Ocupada[]): Ocupada[] {
   return filas
-    .flatMap((r) => {
-      const c = porId.get(r.habitacion_id);
-      if (!c) return [];
-      return [
-        {
-          habitacion_id: c.id,
-          numero: c.numero,
-          piso: c.piso,
-          tipo: c.tipo,
-          reserva_id: r.id,
-          codigo: r.codigo,
-          huesped: r.huespedes?.nombre ?? null,
-          telefono: r.huespedes?.telefono ?? null,
-          personas: r.personas,
-          entrada: r.entrada,
-          salida: r.salida,
-          check_in_en: r.check_in_en,
-          total_centavos: r.total_centavos,
-          pagado_centavos: r.pagos.reduce((a, p) => a + p.monto_centavos, 0),
-          saldo_centavos: saldoReserva(r.total_centavos, r.pagos, r.consumos),
-          estado: c.estado,
-        },
-      ];
-    })
+    .filter((f) => f.estado === 'en_curso')
+    .map((f) => ({ ...f, huesped: f.huesped ?? null, telefono: f.telefono ?? null, check_in_en: f.check_in_en ?? null, total_centavos: f.total_centavos ?? null }))
     .sort((a, b) => a.salida.localeCompare(b.salida) || a.numero.localeCompare(b.numero, 'es', { numeric: true }));
 }
 

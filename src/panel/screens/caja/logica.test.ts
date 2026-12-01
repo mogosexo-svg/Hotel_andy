@@ -65,12 +65,13 @@ describe('inventario', () => {
 });
 
 describe('reporte de ventas', () => {
-  const f = (medio: 'efectivo' | 'transferencia', valor: number, iva: number): FilaReporte => ({ hora: '10:00', reserva_id: null, habitacion: null, personas: null, cliente: 'Consumidor final', concepto: 'Agua', cantidad: 1, valor, iva, total: valor + iva, saldo: null, medio });
-  it('agrupa por medio con subtotales, siempre efectivo y transferencia', () => {
-    const g = agruparPorMedio([f('transferencia', 1000, 0), f('efectivo', 87, 13), f('efectivo', 500, 0)]);
-    expect(g.map((x) => x.medio)).toEqual(['efectivo', 'transferencia']);
+  const f = (medio: 'efectivo' | 'transferencia' | 'tarjeta', valor: number, iva: number): FilaReporte => ({ hora: '10:00', reserva_id: null, habitacion: null, personas: null, cliente: 'Consumidor final', concepto: 'Agua', cantidad: 1, valor, iva, total: valor + iva, saldo: null, medio });
+  it('agrupa por medio con subtotales, siempre efectivo, transferencia y tarjeta', () => {
+    const g = agruparPorMedio([f('transferencia', 1000, 0), f('tarjeta', 200, 0), f('tarjeta', 50, 0), f('efectivo', 87, 13), f('efectivo', 500, 0)]);
+    expect(g.map((x) => x.medio)).toEqual(['efectivo', 'transferencia', 'tarjeta']);
     expect(g[0]).toMatchObject({ valor: 587, iva: 13, total: 600 });
     expect(g[1].total).toBe(1000);
+    expect(g[2]).toMatchObject({ total: 250, valor: 250, iva: 0 });
     expect(agruparPorMedio([])[0]).toMatchObject({ filas: [], total: 0 });
   });
   it('compara con el turno anterior', () => {

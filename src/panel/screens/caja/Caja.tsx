@@ -80,6 +80,10 @@ function Entrada({ resumen, titulo, sub, onReporte }: { resumen: ResumenCaja; ti
           <dt>Transferencias</dt>
           <dd>{dinero(resumen.transferencia_centavos)}</dd>
         </div>
+        <div className="caja-cifras__tarjeta">
+          <dt>Tarjeta</dt>
+          <dd>{dinero(resumen.tarjeta_centavos)}</dd>
+        </div>
         <div className="caja-cifras__total">
           <dt>Total</dt>
           <dd>{dinero(resumen.total_centavos)}</dd>
@@ -99,7 +103,7 @@ function Entrada({ resumen, titulo, sub, onReporte }: { resumen: ResumenCaja; ti
                 <span className="caja-movs__hora">{m.hora}</span>
                 <span className="caja-movs__txt">
                   {m.concepto}
-                  <small>{m.medio === 'efectivo' ? 'Efectivo' : 'Transferencia'}</small>
+                  <small>{m.medio === 'efectivo' ? 'Efectivo' : m.medio === 'tarjeta' ? 'Tarjeta' : 'Transferencia'}</small>
                 </span>
                 <b>{dinero(m.monto_centavos)}</b>
               </li>
@@ -231,7 +235,10 @@ export function Caja() {
                         <b>
                           Cierre de {nombreTurno(c.turno)} · {c.fecha === hoyEC() ? 'hoy' : fechaCorta(c.fecha)}
                         </b>
-                        <small>{quienCerro(c.mensaje) ? `Cerró ${quienCerro(c.mensaje)}` : 'Cierre guardado'}</small>
+                        <small>
+                          {quienCerro(c.mensaje) ? `Cerró ${quienCerro(c.mensaje)}` : 'Cierre guardado'}
+                          {c.tarjeta_centavos > 0 && ` · Tarjeta ${dinero(c.tarjeta_centavos)}`}
+                        </small>
                       </span>
                       <span className="caja-fila__monto">{dinero(c.total_centavos)}</span>
                       <ChipDif dif={c.diferencia_centavos ?? 0} />

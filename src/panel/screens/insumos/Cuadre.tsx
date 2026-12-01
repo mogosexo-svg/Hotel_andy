@@ -5,7 +5,7 @@ import type { Cuadre as DatosCuadre } from '../../data/insumos';
 import { margenPct } from './logica';
 import { dinero, fechaCorta, hoyEC, numero } from '../../lib/format';
 
-const MEDIOS = { efectivo: { palabra: 'Efectivo', c: 'var(--serie-1)' }, transferencia: { palabra: 'Transferencia', c: 'var(--serie-2)' }, al_cuarto: { palabra: 'Cargado a la habitación', c: 'var(--serie-3)' } } as const;
+const MEDIOS = { efectivo: { palabra: 'Efectivo', c: 'var(--serie-1)' }, transferencia: { palabra: 'Transferencia', c: 'var(--serie-2)' }, tarjeta: { palabra: 'Tarjeta', c: 'var(--serie-3)' }, al_cuarto: { palabra: 'Cargado a la habitación', c: 'var(--serie-3)' } } as const;
 
 function mueve(fecha: string, dias: number): string {
   const d = new Date(fecha + 'T12:00:00Z');
