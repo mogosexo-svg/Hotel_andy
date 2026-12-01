@@ -503,6 +503,7 @@ export type Database = {
           anulado_en: string | null;
           anulado_por: string | null;
           cantidad: number;
+          concepto: string | null;
           costo_unit_centavos: number | null;
           creado_en: string;
           hotel_id: string;
@@ -511,7 +512,7 @@ export type Database = {
           motivo_anulacion: string | null;
           pagado_en: string | null;
           precio_unit_centavos: number;
-          producto_id: string;
+          producto_id: string | null;
           registrado_por: string | null;
           reserva_id: string | null;
           total_centavos: number | null;
@@ -521,6 +522,7 @@ export type Database = {
           anulado_en?: string | null;
           anulado_por?: string | null;
           cantidad: number;
+          concepto?: string | null;
           costo_unit_centavos?: number | null;
           creado_en?: string;
           hotel_id: string;
@@ -529,7 +531,7 @@ export type Database = {
           motivo_anulacion?: string | null;
           pagado_en?: string | null;
           precio_unit_centavos: number;
-          producto_id: string;
+          producto_id?: string | null;
           registrado_por?: string | null;
           reserva_id?: string | null;
           total_centavos?: never;
@@ -538,6 +540,7 @@ export type Database = {
           anulado_en?: string | null;
           anulado_por?: string | null;
           cantidad?: number;
+          concepto?: string | null;
           costo_unit_centavos?: number | null;
           creado_en?: string;
           hotel_id?: string;
@@ -546,7 +549,7 @@ export type Database = {
           motivo_anulacion?: string | null;
           pagado_en?: string | null;
           precio_unit_centavos?: number;
-          producto_id?: string;
+          producto_id?: string | null;
           registrado_por?: string | null;
           reserva_id?: string | null;
           total_centavos?: never;
@@ -1437,6 +1440,39 @@ export type Database = {
       aceptar_comprobante: {
         Args: { p_comprobante: string; p_monto_centavos: number };
         Returns: string;
+      };
+      agregar_cargo: {
+        Args: {
+          p_cantidad?: number;
+          p_concepto: string;
+          p_precio_unitario_centavos: number;
+          p_producto?: string;
+          p_reserva: string;
+        };
+        Returns: {
+          anulado_en: string | null;
+          anulado_por: string | null;
+          cantidad: number;
+          concepto: string | null;
+          costo_unit_centavos: number | null;
+          creado_en: string;
+          hotel_id: string;
+          id: string;
+          medio: Database["public"]["Enums"]["medio_pago"] | null;
+          motivo_anulacion: string | null;
+          pagado_en: string | null;
+          precio_unit_centavos: number;
+          producto_id: string | null;
+          registrado_por: string | null;
+          reserva_id: string | null;
+          total_centavos: number | null;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "consumos";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
       };
       ajustar_stock: {
         Args: {
