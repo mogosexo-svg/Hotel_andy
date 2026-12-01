@@ -22,6 +22,8 @@ const P: Record<string, string> = {
   gota: '<path d="M12 3.5c3.2 4 5.5 6.9 5.5 10a5.5 5.5 0 0 1-11 0c0-3.1 2.3-6 5.5-10Z"/>',
   aire: '<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.8 12 7l2.5-2.2M9.5 19.2 12 17l2.5 2.2"/>',
   sol: '<circle cx="12" cy="12" r="3.8"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/>',
+  tv: '<rect x="3" y="5" width="18" height="12" rx="2.5"/><path d="M9 20.5h6M12 17v3.5"/>',
+  nevera: '<rect x="6" y="3" width="12" height="18" rx="2.5"/><path d="M6 10.5h12M9.5 6.5v1.5M9.5 13v3"/>',
   ola: '<path d="M3 9c2.5-2.5 4.5-2.5 7 0s4.5 2.5 7 0 2.5-2 4-1M3 15c2.5-2.5 4.5-2.5 7 0s4.5 2.5 7 0 2.5-2 4-1"/>',
 };
 export const ico = (n: string, tam = 22) =>
