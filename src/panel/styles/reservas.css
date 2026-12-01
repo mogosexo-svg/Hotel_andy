@@ -1213,3 +1213,57 @@
 input[type='date'].input {
   padding-inline: var(--s-3);
 }
+
+/* ---------- Por cobrar ---------- */
+.rv-cobrar {
+  display: grid;
+  gap: var(--s-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rv-cobrar__fila {
+  display: grid;
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+.rv-cobrar__quien,
+.rv-cobrar__plata {
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+  min-width: 0;
+  line-height: 1.3;
+}
+.rv-cobrar__quien small,
+.rv-cobrar__plata small {
+  color: var(--ink-2);
+  font-size: var(--t-sm);
+}
+.rv-cobrar__quien .chip {
+  margin-top: var(--s-1);
+}
+.rv-falta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  padding: 0.15rem 0.6rem;
+  border-radius: var(--r-md);
+  background: var(--ocupado-tinte);
+  color: var(--ocupado-tinta);
+  font-size: var(--t-lg, 1.25rem);
+  font-weight: 800;
+}
+@media (min-width: 720px) {
+  .rv-cobrar__fila {
+    grid-template-columns: 1fr auto auto;
+    align-items: center;
+    gap: var(--s-5);
+  }
+  .rv-cobrar__plata {
+    justify-items: end;
+  }
+}

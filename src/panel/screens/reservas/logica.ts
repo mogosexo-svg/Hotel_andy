@@ -156,3 +156,25 @@ export function validarReserva(b: BorradorReserva, hoy: string): string | null {
 }
 
 export { sinTildes } from '../../lib/format';
+
+/* ---------- Por cobrar ---------- */
+/** Misma fórmula que `cuenta_reserva` en SQL: total + consumos cargados a la habitación sin pagar − pagos. */
+export function saldoReserva(
+  total: number | null,
+  pagos: { monto_centavos: number }[],
+  consumos: { total_centavos: number | null; medio: string | null; anulado_en: string | null }[],
+): number {
+  const pendientes = consumos.filter((c) => c.medio === null && c.anulado_en === null).reduce((a, c) => a + (c.total_centavos ?? 0), 0);
+  return (total ?? 0) + pendientes - pagos.reduce((a, p) => a + p.monto_centavos, 0);
+}
+
+/** Primero lo que ya llegó o está en curso, después por fecha de entrada. */
+export function ordenPorCobrar<T extends { estado: EstadoReserva; entrada: string }>(l: T[]): T[] {
+  const prio = (r: T) => (r.estado === 'en_curso' || r.estado === 'finalizada' ? 0 : 1);
+  return [...l].sort((a, b) => prio(a) - prio(b) || a.entrada.localeCompare(b.entrada));
+}
+
+/** Correo en minúsculas y sin espacios; '' si va vacío. */
+export const normalizarEmail = (t: string) => t.replace(/\s/g, '').toLowerCase();
+/** Mismo criterio que el CHECK de la base. */
+export const emailValido = (t: string) => t === '' || (t.length <= 254 && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(t));

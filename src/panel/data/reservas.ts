@@ -3,7 +3,7 @@ import { supabase } from '../../lib/supabase';
 import type { Enums } from '../../lib/database.types';
 import { usePerfil } from './sesion';
 import { mensajeError } from '../lib/errores';
-import { canalDe, sumarDias, type EstadoReserva, type Fuente } from '../screens/reservas/logica';
+import { canalDe, normalizarEmail, ordenPorCobrar, saldoReserva, sumarDias, type EstadoReserva, type Fuente } from '../screens/reservas/logica';
 import type { Rango } from '../screens/config/logica';
 import { cargarTemporadas } from './config';
 
@@ -30,6 +30,7 @@ export interface HuespedFila {
   nombre: string;
   documento: string | null;
   telefono: string | null;
+  email: string | null;
   procedencia: string | null;
 }
 
@@ -199,6 +200,7 @@ export interface NuevoHuesped {
   nombre: string;
   documento: string;
   telefono: string;
+  email: string;
   procedencia: string;
 }
 
@@ -224,7 +226,7 @@ export function useOperaciones() {
       const digitos = texto.replace(/\D/g, '');
       let consulta = supabase
         .from('huespedes')
-        .select('id, nombre, documento, telefono, procedencia')
+        .select('id, nombre, documento, telefono, email, procedencia')
         .eq('hotel_id', hotelId)
         .order('creado_en', { ascending: false })
         .limit(12);
@@ -232,7 +234,7 @@ export function useOperaciones() {
         // 0991234567 se guarda como +593991234567: se busca sin el cero inicial.
         const tel = digitos.length >= 4 ? digitos.replace(/^0/, '') : '';
         consulta = consulta.or(
-          [`nombre.ilike.%${texto}%`, tel ? `telefono.ilike.%${tel}%` : '', `documento.ilike.%${texto}%`].filter(Boolean).join(','),
+          [`nombre.ilike.%${texto}%`, tel ? `telefono.ilike.%${tel}%` : '', `documento.ilike.%${texto}%`, texto.includes('@') ? `email.ilike.%${texto}%` : ''].filter(Boolean).join(','),
         );
       }
       const { data, error } = await consulta;
@@ -250,6 +252,7 @@ export function useOperaciones() {
             nombre: h.nombre.trim(),
             documento: h.documento.trim() || null,
             telefono: h.telefono.trim() || null,
+            email: normalizarEmail(h.email) || null,
             procedencia: h.procedencia.trim() || null,
           })
           .select('id')
@@ -352,4 +355,77 @@ export function useOperaciones() {
       return bien(aVista(data as FilaReserva, await nombresDe([data as FilaReserva])));
     },
   }).current;
+}
+
+export interface PorCobrar {
+  id: string;
+  habitacion: string;
+  huesped: string | null;
+  telefono: string | null;
+  entrada: string;
+  salida: string;
+  estado: EstadoReserva;
+  total: number;
+  pagado: number;
+  saldo: number;
+}
+
+/** Reservas con saldo > 0 (misma fórmula que `cuenta_reserva`). Se refresca sola cuando cambian reservas, pagos o consumos. */
+export function usePorCobrar() {
+  const { hotelId } = usePerfil();
+  const [lista, setLista] = useState<PorCobrar[] | null>(null);
+  const [error, setError] = useState(false);
+  const [intento, setIntento] = useState(0);
+
+  const cargar = useCallback(async () => {
+    const { data, error: err } = await supabase
+      .from('reservas')
+      .select(
+        'id, entrada, salida, estado, total_centavos, habitaciones(numero), huespedes(nombre, telefono), pagos(monto_centavos), consumos(total_centavos, medio, anulado_en)',
+      )
+      .eq('hotel_id', hotelId)
+      .neq('estado', 'cancelada')
+      .not('total_centavos', 'is', null);
+    if (err) throw err;
+    const filas = (data ?? []).map((r) => ({
+      id: r.id,
+      habitacion: r.habitaciones?.numero ?? '',
+      huesped: r.huespedes?.nombre ?? null,
+      telefono: r.huespedes?.telefono ?? null,
+      entrada: r.entrada,
+      salida: r.salida,
+      estado: r.estado,
+      total: r.total_centavos ?? 0,
+      pagado: r.pagos.reduce((a, p) => a + p.monto_centavos, 0),
+      saldo: saldoReserva(r.total_centavos, r.pagos, r.consumos),
+    }));
+    setLista(ordenPorCobrar(filas.filter((f) => f.saldo > 0)));
+  }, [hotelId]);
+
+  useEffect(() => {
+    let vivo = true;
+    cargar()
+      .then(() => vivo && setError(false))
+      .catch(() => vivo && setError(true));
+    return () => {
+      vivo = false;
+    };
+  }, [cargar, intento]);
+
+  useEffect(() => {
+    let espera = 0;
+    const canal = supabase.channel(`por-cobrar-${hotelId}`);
+    for (const table of ['reservas', 'pagos', 'consumos'])
+      canal.on('postgres_changes', { event: '*', schema: 'public', table }, () => {
+        window.clearTimeout(espera);
+        espera = window.setTimeout(() => void cargar().catch(() => undefined), 200);
+      });
+    canal.subscribe();
+    return () => {
+      window.clearTimeout(espera);
+      void supabase.removeChannel(canal);
+    };
+  }, [hotelId, cargar]);
+
+  return { lista, error, recargar: () => setIntento((n) => n + 1), refrescar: () => cargar().catch(() => undefined) };
 }

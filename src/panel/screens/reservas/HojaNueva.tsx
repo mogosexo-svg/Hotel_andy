@@ -5,7 +5,7 @@ import { dinero, fechaCorta, hoyEC } from '../../lib/format';
 import { Boton, Hoja } from '../../ui/kit';
 import { useToast } from '../../ui/Toast';
 import { Icon } from '../../ui/Icon';
-import { diasEntre, FUENTES, sumarDias, validarReserva, type Fuente } from './logica';
+import { diasEntre, emailValido, FUENTES, normalizarEmail, sumarDias, validarReserva, type Fuente } from './logica';
 import { Pasos } from './piezas';
 
 export interface Inicio {
@@ -23,7 +23,7 @@ interface Props {
   onAbrir: (id: string, pagar?: boolean) => void;
 }
 
-const nuevoVacio = { nombre: '', documento: '', telefono: '', procedencia: '' };
+const nuevoVacio = { nombre: '', documento: '', telefono: '', email: '', procedencia: '' };
 
 export function HojaNueva({ inicio, cuartos, reservas, onCerrar, onAbrir }: Props) {
   const ops = useOperaciones();
@@ -87,6 +87,7 @@ export function HojaNueva({ inicio, cuartos, reservas, onCerrar, onAbrir }: Prop
     const hayHuesped = !!huesped || (creando && nuevo.nombre.trim().length > 1);
     const falla = validarReserva({ entrada, salida, habitacionId: habitacionId || null, personas, maxPersonas: cuarto?.maxPersonas ?? 0, hayHuesped }, hoy);
     if (falla) return setError(falla);
+    if (!huesped && creando && !emailValido(normalizarEmail(nuevo.email))) return setError('Revisa el correo del huésped, por ejemplo nombre@correo.com.');
     setError(null);
     setEnviando(true);
     const r = await ops.crear({
@@ -227,6 +228,26 @@ export function HojaNueva({ inicio, cuartos, reservas, onCerrar, onAbrir }: Prop
               <div className="campo">
                 <label htmlFor="rv-ht">Teléfono o WhatsApp</label>
                 <input id="rv-ht" className="input" inputMode="tel" autoComplete="off" placeholder="099 123 4567" value={nuevo.telefono} onChange={(e) => setNuevo({ ...nuevo, telefono: e.target.value })} />
+              </div>
+              <div className="campo">
+                <label htmlFor="rv-he">Correo electrónico (opcional)</label>
+                <input
+                  id="rv-he"
+                  className="input"
+                  type="email"
+                  inputMode="email"
+                  autoComplete="email"
+                  placeholder="nombre@correo.com"
+                  aria-invalid={!emailValido(normalizarEmail(nuevo.email))}
+                  aria-describedby={emailValido(normalizarEmail(nuevo.email)) ? undefined : 'rv-he-e'}
+                  value={nuevo.email}
+                  onChange={(e) => setNuevo({ ...nuevo, email: e.target.value })}
+                />
+                {!emailValido(normalizarEmail(nuevo.email)) && (
+                  <p id="rv-he-e" className="campo__error" role="alert">
+                    Revisa el correo, por ejemplo nombre@correo.com.
+                  </p>
+                )}
               </div>
               <div className="rv-par">
                 <div className="campo">

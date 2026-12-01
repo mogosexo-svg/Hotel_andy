@@ -697,6 +697,7 @@ export type Database = {
           consentimiento_en: string | null;
           creado_en: string;
           documento: string | null;
+          email: string | null;
           hotel_id: string;
           id: string;
           nombre: string;
@@ -710,6 +711,7 @@ export type Database = {
           consentimiento_en?: string | null;
           creado_en?: string;
           documento?: string | null;
+          email?: string | null;
           hotel_id: string;
           id?: string;
           nombre: string;
@@ -722,6 +724,7 @@ export type Database = {
           consentimiento_en?: string | null;
           creado_en?: string;
           documento?: string | null;
+          email?: string | null;
           hotel_id?: string;
           id?: string;
           nombre?: string;

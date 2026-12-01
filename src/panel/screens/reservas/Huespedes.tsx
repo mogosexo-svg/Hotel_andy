@@ -40,7 +40,7 @@ export function Huespedes({ onNueva, onAbrirReserva }: { onNueva: (i: Inicio) =>
     <div className="rv-huespedes">
       <div className="campo">
         <label htmlFor="hq">Buscar huésped</label>
-        <input id="hq" type="search" className="input" autoComplete="off" placeholder="Nombre, teléfono o cédula" value={q} onChange={(e) => setQ(e.target.value)} />
+        <input id="hq" type="search" className="input" autoComplete="off" placeholder="Nombre, teléfono, correo o cédula" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
 
       {error ? (
@@ -116,6 +116,12 @@ function HojaHuesped({ h, onCerrar, onNueva, onAbrirReserva }: { h: HuespedFila;
           <div>
             <dt>Teléfono</dt>
             <dd>{h.telefono}</dd>
+          </div>
+        )}
+        {h.email && (
+          <div>
+            <dt>Correo electrónico</dt>
+            <dd>{h.email}</dd>
           </div>
         )}
         {h.documento && (

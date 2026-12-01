@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { anticipoSugerido, barra, canalDe, cuentaAtras, diasEntre, diaCorto, enRangos, esFinde, libresPorNoche, montoACentavos, movimientos, rangoDias, sumarDias, tramo, validarReserva } from './logica';
+import { anticipoSugerido, barra, canalDe, cuentaAtras, diasEntre, diaCorto, enRangos, esFinde, libresPorNoche, montoACentavos, movimientos, rangoDias, sumarDias, tramo, validarReserva, saldoReserva, ordenPorCobrar, emailValido, normalizarEmail } from './logica';
 
 describe('fechas', () => {
   it('suma y resta días cruzando mes y año', () => {
@@ -121,5 +121,33 @@ describe('validarReserva', () => {
   it('sin cuarto ni huésped', () => {
     expect(validarReserva({ ...ok, habitacionId: null }, hoy)).toMatch(/cuarto/);
     expect(validarReserva({ ...ok, hayHuesped: false }, hoy)).toMatch(/huésped/);
+  });
+});
+
+describe('por cobrar', () => {
+  it('saldo = total + consumos a la habitación sin pagar − pagos', () => {
+    const consumos = [
+      { total_centavos: 250, medio: null, anulado_en: null },
+      { total_centavos: 900, medio: 'efectivo', anulado_en: null },
+      { total_centavos: 400, medio: null, anulado_en: '2026-12-01T10:00:00Z' },
+    ];
+    expect(saldoReserva(5000, [{ monto_centavos: 2000 }, { monto_centavos: 500 }], consumos)).toBe(2750);
+    expect(saldoReserva(null, [], [])).toBe(0);
+    expect(saldoReserva(5000, [{ monto_centavos: 5000 }], [])).toBe(0);
+  });
+  it('ordena primero lo que ya llegó, luego por entrada', () => {
+    const l = [
+      { id: 'a', estado: 'confirmada' as const, entrada: '2026-12-02' },
+      { id: 'b', estado: 'en_curso' as const, entrada: '2026-12-01' },
+      { id: 'c', estado: 'confirmada' as const, entrada: '2026-12-01' },
+    ];
+    expect(ordenPorCobrar(l).map((r) => r.id)).toEqual(['b', 'c', 'a']);
+  });
+  it('correo: normaliza y valida como la base', () => {
+    expect(normalizarEmail(' Ana@Correo.COM ')).toBe('ana@correo.com');
+    expect(emailValido('')).toBe(true);
+    expect(emailValido('ana@correo.com')).toBe(true);
+    expect(emailValido('anacorreo.com')).toBe(false);
+    expect(emailValido('ana@correo')).toBe(false);
   });
 });

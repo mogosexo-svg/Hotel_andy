@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import '../../styles/reservas.css';
 import { useCuartos } from '../../data/cuartos';
-import { useReservas, useTemporadaAlta } from '../../data/reservas';
+import { usePorCobrar, useReservas, useTemporadaAlta } from '../../data/reservas';
 import { fechaCorta, hoyEC } from '../../lib/format';
 import { Aviso, Boton, ErrorCarga, Skeleton } from '../../ui/kit';
 import { Icon } from '../../ui/Icon';
@@ -10,10 +10,11 @@ import { HojaNueva, type Inicio } from './HojaNueva';
 import { HojaReserva } from './HojaReserva';
 import { Huespedes } from './Huespedes';
 import { Linea } from './Linea';
+import { PorCobrar } from './PorCobrar';
 import { diaCorto, diasEntre, rangoDias, sumarDias, type EstadoReserva } from './logica';
 import { ChipReserva, useAhora, useAncho } from './piezas';
 
-type Pestana = 'calendario' | 'huespedes';
+type Pestana = 'calendario' | 'huespedes' | 'cobrar';
 type Modo = 'cuadricula' | 'dia';
 const CLAVE_MODO = 'rv-modo';
 const LEYENDA: EstadoReserva[] = ['prereserva', 'confirmada', 'en_curso', 'finalizada'];
@@ -53,6 +54,7 @@ export function Reservas() {
   const alta = useTemporadaAlta();
   const dias = useMemo(() => rangoDias(desde, n), [desde, n]);
   const { reservas, cargando, error, pulsos, parchar, recargar, refrescar } = useReservas(desde, n);
+  const cobrar = usePorCobrar();
 
   useEffect(() => {
     if (diasEntre(desde, dia) < 0 || diasEntre(desde, dia) >= n) setDia(desde);
@@ -88,9 +90,15 @@ export function Reservas() {
         <button type="button" className="filtro" aria-pressed={pestana === 'huespedes'} onClick={() => setPestana('huespedes')}>
           <Icon name="huespedes" size="sm" /> Huéspedes
         </button>
+        <button type="button" className="filtro" aria-pressed={pestana === 'cobrar'} onClick={() => setPestana('cobrar')}>
+          <Icon name="dinero" size="sm" /> Por cobrar
+          {cobrar.lista && cobrar.lista.length > 0 && <span className="filtro__n filtro__n--alerta">{cobrar.lista.length}</span>}
+        </button>
       </div>
 
-      {pestana === 'huespedes' ? (
+      {pestana === 'cobrar' ? (
+        <PorCobrar lista={cobrar.lista} error={cobrar.error} onReintentar={cobrar.recargar} onPagar={(id) => setAbierta({ id, pagar: true })} />
+      ) : pestana === 'huespedes' ? (
         <Huespedes onNueva={abrirNueva} onAbrirReserva={(id) => setAbierta({ id })} />
       ) : errorCuartos || error ? (
         <ErrorCarga
@@ -202,7 +210,7 @@ export function Reservas() {
           }}
         />
       )}
-      {abierta && <HojaReserva id={abierta.id} pagar={abierta.pagar} cuartos={cuartos} reservas={reservas} parchar={parchar} refrescar={refrescar} onCerrar={() => setAbierta(null)} />}
+      {abierta && <HojaReserva id={abierta.id} pagar={abierta.pagar} cuartos={cuartos} reservas={reservas} parchar={parchar} refrescar={() => Promise.all([refrescar(), cobrar.refrescar()]).then(() => undefined)} onCerrar={() => setAbierta(null)} />}
     </section>
   );
 }
