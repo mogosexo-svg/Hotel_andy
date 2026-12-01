@@ -134,14 +134,14 @@ export const CAMPOS_REGLAS: { grupo: string; campos: CampoRegla[] }[] = [
       {
         id: 'check_in',
         etiqueta: 'Hora de entrada',
-        ayuda: 'Desde cuándo pueden ocupar el cuarto.',
+        ayuda: 'Desde cuándo pueden ocupar la habitación.',
         tipo: 'hora',
         donde: { col: 'check_in' },
       },
       {
         id: 'check_out',
         etiqueta: 'Hora de salida',
-        ayuda: 'Hasta cuándo deben dejar el cuarto.',
+        ayuda: 'Hasta cuándo deben dejar la habitación.',
         tipo: 'hora',
         donde: { col: 'check_out' },
       },
@@ -181,7 +181,7 @@ export const CAMPOS_REGLAS: { grupo: string; campos: CampoRegla[] }[] = [
       {
         id: 'prereserva',
         etiqueta: 'Tiempo para pagar el anticipo',
-        ayuda: 'Si no pagan a tiempo, el cuarto se libera solo.',
+        ayuda: 'Si no pagan a tiempo, la habitación se libera sola.',
         tipo: 'entero',
         min: 1,
         max: 72,
@@ -324,7 +324,7 @@ export function mostrarCampo(c: CampoRegla, v: Valor): string {
 export const PLANES = {
   E: {
     nombre: 'Esencial',
-    texto: 'Reservas, mapa de cuartos, limpieza e insumos.',
+    texto: 'Reservas, mapa de habitaciones, limpieza e insumos.',
   },
   C: {
     nombre: 'Completo',
@@ -384,7 +384,7 @@ export const validarLugar = (t: string): Resultado<string> => {
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
     .replace(/[\s_]+/g, '-');
-  return /^[a-z0-9-]{2,30}$/.test(l) ? ok(l) : mal('Usa solo letras y números, por ejemplo: piscina o cuarto-201.');
+  return /^[a-z0-9-]{2,30}$/.test(l) ? ok(l) : mal('Usa solo letras y números, por ejemplo: piscina o habitación-201.');
 };
 
 export function validarUrl(t: string): Resultado<string> {

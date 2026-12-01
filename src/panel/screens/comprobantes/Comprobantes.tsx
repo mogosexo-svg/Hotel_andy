@@ -108,7 +108,7 @@ function Tarjeta({ c, ahora, abrir }: { c: Pendiente; ahora: Date; abrir: (t: Ac
             </p>
             <dl className="comp__datos">
               <div>
-                <dt>Cuarto</dt>
+                <dt>Habitación</dt>
                 <dd>
                   {c.habitacion} · {c.tipo}
                 </dd>
@@ -355,7 +355,7 @@ function FormAsociar({ c, onHecho, onAtras }: FormProps) {
                 <b>{x.huesped ?? 'Sin nombre'}</b>
                 <small>
                   {x.codigo}
-                  {x.cuarto && ` · cuarto ${x.cuarto}`}
+                  {x.cuarto && ` · habitación ${x.cuarto}`}
                   {x.telefono && ` · ${x.telefono}`}
                 </small>
               </span>

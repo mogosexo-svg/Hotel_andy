@@ -47,12 +47,12 @@ export function TarjetaHoy({ hoy, llegadas, salidas, temporada, ir }: { hoy: str
 }
 
 /* ---------- Medidor radial: semicírculo que se llena con la ocupación ---------- */
-export function MedidorOcupacion({ pct, ocupados, total, libres, ir }: { pct: number; ocupados: number; total: number; libres: number; ir: (p: Pagina) => void }) {
+export function MedidorOcupacion({ pct, ocupados, total, libres }: { pct: number; ocupados: number; total: number; libres: number }) {
   const p = Math.max(0, Math.min(100, pct));
   return (
     <section className="card b-card b-medidor" aria-label="Ocupación">
       <p className="b-etq">Ocupación de hoy</p>
-      <div className="medidor" role="img" aria-label={`${Math.round(p)} % ocupado: ${ocupados} de ${total} cuartos`}>
+      <div className="medidor" role="img" aria-label={`${Math.round(p)} % ocupado: ${ocupados} de ${total} habitaciones`}>
         <span className="medidor__pista" />
         <span className="medidor__valor" style={{ ['--giro' as string]: `${p * 1.8}deg` }}>
           <i />
@@ -72,9 +72,6 @@ export function MedidorOcupacion({ pct, ocupados, total, libres, ir }: { pct: nu
           <Icon name="libre" />
           {libres} {libres === 1 ? 'libre' : 'libres'}
         </span>
-        <button type="button" className="b-link" onClick={() => ir('cuartos')}>
-          Ver los cuartos <Icon name="siguiente" size="sm" />
-        </button>
       </div>
     </section>
   );
@@ -106,7 +103,7 @@ export function TarjetaPisos({ cuartos, abrirCuarto, ir }: { cuartos: Cuarto[]; 
   };
 
   return (
-    <section className="card b-card b-piso" aria-label="Cuartos por piso">
+    <section className="card b-card b-piso" aria-label="Habitaciones por piso">
       <div className="b-piso__foto" key={`f${piso}`} style={{ backgroundImage: `url(${fotoDePiso(i)})` }} aria-hidden="true" />
       <div className="b-piso__velo" aria-hidden="true" />
       <header className="b-piso__cab">
@@ -143,7 +140,7 @@ export function TarjetaPisos({ cuartos, abrirCuarto, ir }: { cuartos: Cuarto[]; 
             className={`cuarto-chip e-${c.estado}`}
             style={{ ['--k' as string]: k }}
             onClick={() => abrirCuarto(c.id)}
-            aria-label={`Cuarto ${c.numero}, ${ESTADOS[c.estado].palabra}`}
+            aria-label={`Habitación ${c.numero}, ${ESTADOS[c.estado].palabra}`}
           >
             <span className="cuarto-chip__ico">
               <Icon name={c.estado} />

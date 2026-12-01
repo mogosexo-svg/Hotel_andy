@@ -179,9 +179,9 @@ export function HojaNueva({ inicio, cuartos, reservas, onCerrar, onAbrir }: Prop
         )}
 
         <div className="campo">
-          <label htmlFor="rv-cuarto">Cuarto</label>
+          <label htmlFor="rv-cuarto">Habitación</label>
           <select id="rv-cuarto" className="input" value={habitacionId} onChange={(e) => setHabitacionId(e.target.value)}>
-            <option value="">Elige un cuarto…</option>
+            <option value="">Elige una habitación…</option>
             {[...cuartos]
               .sort((a, b) => a.numero.localeCompare(b.numero, 'es', { numeric: true }))
               .map((c) => (

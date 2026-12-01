@@ -100,7 +100,7 @@ export function HojaReserva({ id, cuartos, reservas, parchar, refrescar, onCerra
   const viva = r.estado === 'prereserva' || r.estado === 'confirmada' || r.estado === 'en_curso';
   const noEmpezo = r.estado === 'prereserva' || r.estado === 'confirmada';
   const noches = diasEntre(r.entrada, r.salida);
-  const titulo = vista === 'menu' ? `Cuarto ${cuarto.numero}` : `${TITULOS[vista]} · ${cuarto.numero}`;
+  const titulo = vista === 'menu' ? `Habitación ${cuarto.numero}` : `${TITULOS[vista]} · ${cuarto.numero}`;
 
   async function checkIn() {
     if (!r || !cuarto) return;
@@ -125,7 +125,7 @@ export function HojaReserva({ id, cuartos, reservas, parchar, refrescar, onCerra
             <p className="rv-aviso-vence">
               <Icon name="reloj" size="sm" />
               <span>
-                <b>{cuentaAtras(r.venceEn, ahora)}.</b> Si no llega el anticipo, el cuarto se libera solo.
+                <b>{cuentaAtras(r.venceEn, ahora)}.</b> Si no llega el anticipo, la habitación se libera sola.
               </span>
             </p>
           )}
@@ -462,7 +462,7 @@ function FormMover({
 
   return (
     <form className="pila rv-form" onSubmit={(e) => void mover(e)} noValidate>
-      {enCurso && <p className="hoja__aviso">El huésped ya está en el cuarto: solo puedes cambiar el día de salida.</p>}
+      {enCurso && <p className="hoja__aviso">El huésped ya está en la habitación: solo puedes cambiar el día de salida.</p>}
       <div className="rv-par">
         <div className="campo">
           <label htmlFor="mv-ent">Entra</label>
@@ -474,7 +474,7 @@ function FormMover({
         </div>
       </div>
       <div className="campo">
-        <label htmlFor="mv-cuarto">Cuarto</label>
+        <label htmlFor="mv-cuarto">Habitación</label>
         <select id="mv-cuarto" className="input" disabled={enCurso} value={hab} onChange={(e) => setHab(e.target.value)}>
           {[...cuartos]
             .sort((a, b) => a.numero.localeCompare(b.numero, 'es', { numeric: true }))
@@ -579,13 +579,13 @@ function FormCancelar({ r, parchar, refrescar, onAtras, onHecho }: { r: ReservaV
       return setError(res.mensaje);
     }
     void refrescar();
-    toast.avisar('Reserva cancelada. El cuarto quedó libre.');
+    toast.avisar('Reserva cancelada. La habitación quedó libre.');
     onHecho();
   }
   return (
     <form className="pila" onSubmit={(e) => void cancelar(e)} noValidate>
       <p className="hoja__aviso">
-        Esto no se puede deshacer: el cuarto queda libre para otra persona.
+        Esto no se puede deshacer: la habitación queda libre para otra persona.
         {' '}Si ya pagó, acuerda con el huésped qué pasa con el dinero.
       </p>
       <div className="campo">

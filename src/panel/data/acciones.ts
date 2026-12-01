@@ -40,7 +40,7 @@ export function useAcciones() {
         fallo(error);
         return false;
       }
-      toast.avisar(`Empezaste el cuarto ${c.numero}`, {
+      toast.avisar(`Empezaste la habitación ${c.numero}`, {
         deshacer: async () => {
           const rev = cambiarLocal(c.id, 'por_limpiar');
           const { error: e } = await supabase.rpc('deshacer_limpieza', { p_habitacion: c.id });
@@ -61,7 +61,7 @@ export function useAcciones() {
         fallo(error);
         return false;
       }
-      toast.avisar(`Cuarto ${c.numero} listo y libre`);
+      toast.avisar(`Habitación ${c.numero} lista y libre`);
       return true;
     }
 
@@ -73,7 +73,7 @@ export function useAcciones() {
         fallo(error);
         return false;
       }
-      toast.avisar(`Cuarto ${c.numero} ya no está en arreglo`);
+      toast.avisar(`Habitación ${c.numero} ya no está en arreglo`);
       return true;
     }
 
@@ -100,8 +100,8 @@ export function useAcciones() {
       }
       toast.avisar(
         fotoFallo
-          ? `Cuarto ${c.numero} en arreglo. La foto no se pudo subir: quedó solo la nota.`
-          : `Cuarto ${c.numero} quedó en arreglo`,
+          ? `Habitación ${c.numero} en arreglo. La foto no se pudo subir: quedó solo la nota.`
+          : `Habitación ${c.numero} quedó en arreglo`,
       );
       return true;
     }
@@ -115,7 +115,7 @@ export function useAcciones() {
         return false;
       }
       void refrescar();
-      toast.avisar(`Check-in hecho en el cuarto ${c.numero}`);
+      toast.avisar(`Check-in hecho en la habitación ${c.numero}`);
       return true;
     }
 

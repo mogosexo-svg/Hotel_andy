@@ -148,9 +148,9 @@ export function validarReserva(b: BorradorReserva, hoy: string): string | null {
   if (!b.entrada || !b.salida) return 'Elige la fecha de entrada y la de salida.';
   if (b.salida <= b.entrada) return 'La salida tiene que ser después de la entrada.';
   if (b.entrada < hoy) return 'La entrada no puede ser un día que ya pasó.';
-  if (!b.habitacionId) return 'Elige un cuarto.';
+  if (!b.habitacionId) return 'Elige una habitación.';
   if (!Number.isInteger(b.personas) || b.personas < 1) return 'Pon cuántas personas son.';
-  if (b.maxPersonas && b.personas > b.maxPersonas) return `En ese cuarto caben máximo ${b.maxPersonas} personas.`;
+  if (b.maxPersonas && b.personas > b.maxPersonas) return `En esa habitación caben máximo ${b.maxPersonas} personas.`;
   if (!b.hayHuesped) return 'Elige o escribe el nombre del huésped.';
   return null;
 }

@@ -63,7 +63,7 @@ export function GraficoOcupacion({ serie }: { serie: FilaIngreso[] }) {
         </div>
       )}
       <div className="g-lienzo">
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Cuartos ocupados por día en los últimos 30 días" onPointerLeave={() => setSel(null)}>
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Habitaciones ocupadas por día en los últimos 30 días" onPointerLeave={() => setSel(null)}>
         {ticks.map((t) => (
           <g key={t}>
             <line x1={M.l} x2={W - M.r} y1={y(t)} y2={y(t)} className={t === 0 ? 'g-eje' : 'g-grid'} />
@@ -111,7 +111,7 @@ export function GraficoOcupacion({ serie }: { serie: FilaIngreso[] }) {
       {/* La tabla va dentro de un div: una tabla no se encoge a 1 px y estiraba la página con un scroll vacío. */}
       <div className="sr-only">
       <table>
-        <caption>Cuartos ocupados por día</caption>
+        <caption>Habitaciones ocupadas por día</caption>
         <thead>
           <tr>
             <th>Día</th>

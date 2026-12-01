@@ -101,7 +101,7 @@ export function Venta({ api, inicial, onCerrar }: { api: InsumosApi; inicial?: s
 
             {alCuarto ? (
               <div className="campo">
-                <span className="campo__etiqueta">¿A qué cuarto?</span>
+                <span className="campo__etiqueta">¿A qué habitación?</span>
                 {reservas.length === 0 ? (
                   <p className="ins-ayuda">Ahora no hay huéspedes con reserva en curso o confirmada para cargarles la cuenta.</p>
                 ) : (
@@ -112,8 +112,8 @@ export function Venta({ api, inicial, onCerrar }: { api: InsumosApi; inicial?: s
                         type="search"
                         enterKeyHint="search"
                         autoComplete="off"
-                        aria-label="Buscar por número de cuarto o nombre"
-                        placeholder="Número de cuarto o nombre"
+                        aria-label="Buscar por número de habitación o nombre"
+                        placeholder="Número de habitación o nombre"
                         value={filtro}
                         onChange={(e) => setFiltro(e.target.value)}
                       />
@@ -121,14 +121,14 @@ export function Venta({ api, inicial, onCerrar }: { api: InsumosApi; inicial?: s
                   <ul className="ins-reservas">
                     {reservasFiltradas.map((r) => (
                       <li key={r.id}>
-                        <button type="button" className="ins-reserva" disabled={trabajando} onClick={() => void vender({ reserva: r.id }, `al cuarto ${r.cuarto}`)}>
-                          <strong>Cuarto {r.cuarto}</strong>
+                        <button type="button" className="ins-reserva" disabled={trabajando} onClick={() => void vender({ reserva: r.id }, `a la habitación ${r.cuarto}`)}>
+                          <strong>Habitación {r.cuarto}</strong>
                           <span className="ins-ayuda">{r.huesped ?? 'Sin nombre'}</span>
                           <Icon name="siguiente" size="sm" />
                         </button>
                       </li>
                     ))}
-                    {reservasFiltradas.length === 0 && <li className="ins-ayuda">No hay un cuarto o huésped con eso.</li>}
+                    {reservasFiltradas.length === 0 && <li className="ins-ayuda">No hay una habitación o huésped con eso.</li>}
                   </ul>
                   </>
                 )}
@@ -147,7 +147,7 @@ export function Venta({ api, inicial, onCerrar }: { api: InsumosApi; inicial?: s
                     <Icon name="dinero" /> Pagó por transferencia
                   </button>
                   <button type="button" className="ins-pago ins-pago--cuarto" disabled={trabajando} onClick={() => setAlCuarto(true)}>
-                    <Icon name="cama" /> Cargar al cuarto
+                    <Icon name="cama" /> Cargar a la habitación
                   </button>
                 </div>
               </div>

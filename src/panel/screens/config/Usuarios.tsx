@@ -15,12 +15,12 @@ const ROLES: { valor: Rol; titulo: string; texto: string }[] = [
   {
     valor: 'recepcion',
     titulo: 'Recepción',
-    texto: 'Reservas, entradas y salidas, cuartos e insumos.',
+    texto: 'Reservas, entradas y salidas, habitaciones e insumos.',
   },
   {
     valor: 'limpieza',
     titulo: 'Limpieza',
-    texto: 'Solo ve los cuartos que le toca limpiar.',
+    texto: 'Solo ve las habitaciones que le toca limpiar.',
   },
 ];
 

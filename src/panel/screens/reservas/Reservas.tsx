@@ -24,15 +24,18 @@ export function Reservas() {
   const hoy = hoyEC();
   const ancho = useAncho();
   const { cuartos, cargando: cargandoCuartos, error: errorCuartos, recargar: recargarCuartos } = useCuartos();
-  const [pestana, setPestana] = useState<Pestana>(() => tomarPestanaReservas() ?? 'calendario');
+  // Pedido desde fuera (botón "+", Inicio): qué abrir al llegar.
+  const [pedido] = useState(tomarPestanaReservas);
+  const [pestana, setPestana] = useState<Pestana>(pedido === 'cobrar' ? 'cobrar' : 'calendario');
   const [desde, setDesde] = useState(hoy);
   const [dia, setDia] = useState(hoy);
-  const [nueva, setNueva] = useState<Inicio | null>(null);
+  const [nueva, setNueva] = useState<Inicio | null>(pedido === 'nueva' ? {} : null);
   const [abierta, setAbierta] = useState<{ id: string; pagar?: boolean; abrir?: 'cuenta' | 'cobrar' } | null>(null);
   const ahora = useAhora();
 
   const [vista, setVista] = useState(7);
   const [modo, setModo] = useState<Modo>(() => {
+    if (pedido === 'llegadas') return 'dia';
     try {
       return localStorage.getItem(CLAVE_MODO) === 'dia' ? 'dia' : 'cuadricula';
     } catch {
@@ -110,7 +113,7 @@ export function Reservas() {
       ) : cargandoCuartos ? (
         <CalendarioSkeleton />
       ) : cuartos.length === 0 ? (
-        <Aviso icono="cuartos" titulo="Todavía no hay cuartos cargados" texto="Cuando la dueña los agregue, podrás reservarlos aquí." />
+        <Aviso icono="cuartos" titulo="Todavía no hay habitaciones cargadas" texto="Cuando la dueña los agregue, podrás reservarlas aquí." />
       ) : (
         <>
           <div className="rv-barra">
@@ -155,13 +158,15 @@ export function Reservas() {
                 ))}
               </div>
             )}
-            <ul className="rv-leyenda" aria-label="Qué significa cada color">
-              {LEYENDA.map((e) => (
-                <li key={e}>
-                  <ChipReserva estado={e} />
-                </li>
-              ))}
-            </ul>
+            {!lista && (
+              <ul className="rv-leyenda" aria-label="Qué significa cada color">
+                {LEYENDA.map((e) => (
+                  <li key={e}>
+                    <ChipReserva estado={e} />
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
 
           {cargando ? (
