@@ -1543,6 +1543,14 @@ export type Database = {
         };
         Returns: Json;
       };
+      cobrar_pendientes: {
+        Args: {
+          p_consumos?: string[];
+          p_medio: Database["public"]["Enums"]["medio_pago"];
+          p_reserva: string;
+        };
+        Returns: Json;
+      };
       comprobantes_pendientes: {
         Args: { p_hotel: string };
         Returns: {
