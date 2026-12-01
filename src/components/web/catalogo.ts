@@ -11,7 +11,18 @@ export interface Reglas {
   agua_caliente?: boolean;
   ninos?: { politica: string; nota: string };
   piscina?: { abre: string; cierra: string };
+  tv?: { pulgadas: number; cable: boolean };
+  minibar?: boolean;
+  pagos_en_hotel?: string[];
 }
+
+/** TV de las habitaciones: `TV 32" con cable`. */
+export const tvTexto = (r: Reglas) => (r.tv ? `TV ${r.tv.pulgadas}"${r.tv.cable ? ' con cable' : ''}` : null);
+
+/** Formas de pago en el hotel; `largo` escribe "tarjeta de crédito". Vacío si el dato no viene. */
+export const pagosHotel = (r: Reglas, largo = false) =>
+  (r.pagos_en_hotel ?? []).map((p) => (largo && p === 'tarjeta' ? 'tarjeta de crédito' : p));
+export const listaO = (l: string[]) => new Intl.ListFormat('es', { type: 'disjunction' }).format(l);
 export interface Tipo {
   id: string;
   clave: string;
