@@ -1580,6 +1580,10 @@ export type Database = {
       cuenta_reserva: { Args: { p_reserva: string }; Returns: Json };
       deshacer_limpieza: { Args: { p_habitacion: string }; Returns: undefined };
       empezar_limpieza: { Args: { p_habitacion: string }; Returns: undefined };
+      guardar_horas_cierre: {
+        Args: { p_hotel: string; p_noche: string; p_tarde: string };
+        Returns: Json;
+      };
       liberar_mantenimiento: {
         Args: { p_habitacion: string };
         Returns: undefined;
@@ -1636,6 +1640,8 @@ export type Database = {
         Args: { p_foto_path?: string; p_habitacion: string; p_nota: string };
         Returns: string;
       };
+      reporte_caja: { Args: { p_hotel: string }; Returns: Json };
+      reporte_cierre: { Args: { p_cierre: string }; Returns: Json };
       resumen_caja: { Args: { p_hotel: string }; Returns: Json };
       resumen_inicio: { Args: { p_hotel: string }; Returns: Json };
     };
