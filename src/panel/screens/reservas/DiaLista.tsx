@@ -102,7 +102,7 @@ export function DiaLista({ dias, hoy, dia, onDia, cuartos, reservas, pulsos, aho
         <Grupo titulo="Salen" icono="sale" lista={ordenar(g.salen)} vacio="Nadie sale este día." sale={salida} {...comun} />
         <Grupo titulo="Se quedan" icono="cama" lista={ordenar(g.quedan)} vacio="Nadie se queda de noches anteriores." {...comun} />
 
-        <section className="rv-grupo" aria-label="Cuartos libres">
+        <section className="rv-grupo" aria-label="Habitaciones libres">
           <h3 className="rv-grupo__titulo">
             <span className="rv-grupo__ico rv-grupo__ico--libre">
               <Icon name="libre" size="sm" />

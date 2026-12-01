@@ -119,7 +119,7 @@ describe('validarReserva', () => {
   it('día pasado', () => expect(validarReserva({ ...ok, entrada: '2026-11-10' }, hoy)).toMatch(/pasó/));
   it('más personas que la capacidad', () => expect(validarReserva({ ...ok, personas: 4 }, hoy)).toMatch(/máximo 3/));
   it('sin cuarto ni huésped', () => {
-    expect(validarReserva({ ...ok, habitacionId: null }, hoy)).toMatch(/cuarto/);
+    expect(validarReserva({ ...ok, habitacionId: null }, hoy)).toMatch(/habitación/);
     expect(validarReserva({ ...ok, hayHuesped: false }, hoy)).toMatch(/huésped/);
   });
 });

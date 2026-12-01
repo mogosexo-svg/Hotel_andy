@@ -4,19 +4,26 @@ import { useAcciones, type CuentaReserva } from '../data/acciones';
 import { useCuartos, type Cuarto } from '../data/cuartos';
 import { usePerfil } from '../data/sesion';
 import { accionesPara, type AccionId } from '../lib/estados';
-import { dinero, fechaCorta, hace, hoyEC } from '../lib/format';
+import { dinero, hace } from '../lib/format';
 import { Boton, ChipEstado, Hoja, Skeleton } from '../ui/kit';
 import { Icon } from '../ui/Icon';
+import { HojaReserva } from './reservas/HojaReserva';
+import { TarjetaQuien } from './ocupadas/TarjetaQuien';
+
+const sinParchar = () => () => undefined;
 
 type Vista = 'menu' | 'salida' | 'danio';
 
 /** Hoja con las acciones válidas del cuarto para el estado y el rol. */
 export function HojaCuarto({ cuarto, onCerrar }: { cuarto: Cuarto; onCerrar: () => void }) {
-  const { rol, hotel } = usePerfil();
-  const { enCurso, llegaHoy } = useCuartos();
+  const { rol } = usePerfil();
+  const { enCurso, llegaHoy, cuartos, refrescar } = useCuartos();
   const acc = useAcciones();
   const [vista, setVista] = useState<Vista>('menu');
   const [ocupado, setOcupado] = useState<AccionId | null>(null);
+  // "Agregar pago" y "Ver la cuenta" abren la hoja de la reserva, la misma de Reservas.
+  const [sub, setSub] = useState<'pago' | 'cuenta' | null>(null);
+  const [version, setVersion] = useState(0);
 
   const reserva = enCurso.get(cuarto.id);
   const llegada = llegaHoy.get(cuarto.id);
@@ -30,7 +37,24 @@ export function HojaCuarto({ cuarto, onCerrar }: { cuarto: Cuarto; onCerrar: () 
     if (ok) onCerrar();
   }
 
-  const titulo = vista === 'menu' ? `Cuarto ${cuarto.numero}` : vista === 'salida' ? `Salida del ${cuarto.numero}` : `Daño en el ${cuarto.numero}`;
+  const titulo = vista === 'menu' ? `Habitación ${cuarto.numero}` : vista === 'salida' ? `Salida de la habitación ${cuarto.numero}` : `Daño en la habitación ${cuarto.numero}`;
+
+  if (sub && reserva)
+    return (
+      <HojaReserva
+        id={reserva.id}
+        pagar={sub === 'pago'}
+        abrir={sub === 'cuenta' ? 'cuenta' : undefined}
+        cuartos={cuartos}
+        reservas={[]}
+        parchar={sinParchar}
+        refrescar={refrescar}
+        onCerrar={() => {
+          setSub(null);
+          setVersion((v) => v + 1);
+        }}
+      />
+    );
 
   return (
     <Hoja titulo={titulo} onCerrar={onCerrar}>
@@ -45,20 +69,7 @@ export function HojaCuarto({ cuarto, onCerrar }: { cuarto: Cuarto; onCerrar: () 
           </div>
 
           {reserva && cuarto.estado === 'ocupado' && (
-            <dl className="datos">
-              <div>
-                <dt>Huésped</dt>
-                <dd>{reserva.huesped ?? 'Sin nombre'}</dd>
-              </div>
-              <div>
-                <dt>Personas</dt>
-                <dd>{reserva.personas}</dd>
-              </div>
-              <div>
-                <dt>Sale</dt>
-                <dd>{salidaTexto(reserva.salida, hotel.checkOut)}</dd>
-              </div>
-            </dl>
+            <TarjetaQuien reserva={reserva} version={version} onPago={() => setSub('pago')} onCuenta={() => setSub('cuenta')} />
           )}
           {llegada && cuarto.estado === 'libre' && (
             <dl className="datos">
@@ -108,8 +119,8 @@ export function HojaCuarto({ cuarto, onCerrar }: { cuarto: Cuarto; onCerrar: () 
             {acciones.length === 0 && (
               <p className="hoja__nada">
                 {cuarto.estado === 'mantenimiento'
-                  ? 'Solo la dueña puede marcar este cuarto como arreglado.'
-                  : 'No hay nada que hacer en este cuarto ahora.'}
+                  ? 'Solo la dueña puede marcar esta habitación como arreglada.'
+                  : 'No hay nada que hacer en esta habitación ahora.'}
               </p>
             )}
           </div>
@@ -128,11 +139,6 @@ export function HojaCuarto({ cuarto, onCerrar }: { cuarto: Cuarto; onCerrar: () 
       {vista === 'danio' && <FormDanio cuarto={ref} onAtras={() => setVista('menu')} onHecho={onCerrar} />}
     </Hoja>
   );
-}
-
-function salidaTexto(salida: string, checkOut: string | null): string {
-  const hora = checkOut ? checkOut.slice(0, 5) : '';
-  return salida === hoyEC() ? `hoy ${hora}`.trim() : `${fechaCorta(salida)} ${hora}`.trim();
 }
 
 function NotaDanio({ habitacionId }: { habitacionId: string }) {
@@ -196,7 +202,7 @@ export function FormSalida({
   if (cuenta === null)
     return (
       <div className="pila">
-        <p>No pudimos traer la cuenta del cuarto {numero}.</p>
+        <p>No pudimos traer la cuenta de la habitación {numero}.</p>
         <Boton variante="quiet" onClick={onAtras}>
           Volver
         </Boton>
@@ -232,7 +238,7 @@ export function FormSalida({
 
       {hayConsumos && (
         <fieldset className="opciones">
-          <legend className="campo__etiqueta">Los consumos del cuarto ({dinero(cuenta.consumos_pendientes_centavos)})</legend>
+          <legend className="campo__etiqueta">Los consumos de la habitación ({dinero(cuenta.consumos_pendientes_centavos)})</legend>
           {(
             [
               ['efectivo', 'Cobrar ahora en efectivo'],
@@ -295,7 +301,7 @@ export function FormDanio({
         if (ok) onHecho();
       }}
     >
-      <p className="hoja__aviso">El cuarto {cuarto.numero} quedará “En arreglo” y no se podrá dar a nadie hasta que la dueña lo libere.</p>
+      <p className="hoja__aviso">La habitación {cuarto.numero} quedará “En arreglo” y no se podrá dar a nadie hasta que la dueña la libere.</p>
       <div className="campo">
         <label htmlFor="nota">¿Qué pasó?</label>
         <textarea id="nota" className="input" required maxLength={400} placeholder="Ej.: se fue el agua caliente" value={nota} onChange={(e) => setNota(e.target.value)} />
@@ -310,7 +316,7 @@ export function FormDanio({
       </div>
       <div className="hoja__acciones">
         <Boton type="submit" huge icono="mantenimiento" cargando={enviando} disabled={!nota.trim()}>
-          Reportar y bloquear el cuarto
+          Reportar y bloquear la habitación
         </Boton>
         <Boton variante="quiet" onClick={onAtras}>
           Volver

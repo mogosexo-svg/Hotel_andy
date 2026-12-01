@@ -37,7 +37,7 @@ export function Precios({ irA }: { irA: (s: 'temporada') => void }) {
     <div className="cfg-seccion">
       <Intro
         titulo="Precios por noche"
-        texto="Es el precio de todo el cuarto, no por persona. La web y el asistente de WhatsApp solo muestran el precio directo."
+        texto="Es el precio de toda la habitación, no por persona. La web y el asistente de WhatsApp solo muestran el precio directo."
       />
       <Estados
         datos={datos}
@@ -64,7 +64,7 @@ export function Precios({ irA }: { irA: (s: 'temporada') => void }) {
                     <Icon name="dinero" />
                     <div>
                       <strong>Aún no has puesto el precio de {nombre}</strong>
-                      <span>Empieza por el primer tipo de cuarto; luego sigues con los demás, uno a la vez.</span>
+                      <span>Empieza por el primer tipo de habitación; luego sigues con los demás, uno a la vez.</span>
                     </div>
                     <Boton
                       onClick={() =>
@@ -187,7 +187,7 @@ export function Precios({ irA }: { irA: (s: 'temporada') => void }) {
       {editando && datos && (
         <HojaCambio
           titulo={`${editando.tipo.nombre}, ${editando.cuando}`}
-          ayuda="Precio por noche de todo el cuarto, en dólares."
+          ayuda="Precio por noche de toda la habitación, en dólares."
           onCerrar={() => setEditando(null)}
           onGuardar={async () => {
             const r = dolaresACentavos(valor);

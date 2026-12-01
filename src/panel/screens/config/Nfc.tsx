@@ -136,7 +136,7 @@ export function Nfc() {
                       className="input"
                       autoComplete="off"
                       autoFocus
-                      placeholder="piscina, llavero, cuarto 201…"
+                      placeholder="piscina, llavero, habitación 201…"
                       value={lugar}
                       onChange={(e) => setLugar(e.target.value)}
                     />

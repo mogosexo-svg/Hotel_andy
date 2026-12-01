@@ -10,6 +10,10 @@ import { ToastProvider } from './ui/Toast';
 import { Aviso, Hoja, Skeleton } from './ui/kit';
 import { Icon } from './ui/Icon';
 import { Paleta } from './ui/Paleta';
+import { Fab } from './ui/Fab';
+import { accionesFab, type AccionFab } from './lib/fab';
+import { pedirAccionInsumos } from './data/insumos';
+import { pedirPestanaReservas } from './data/reservas';
 import { Avisos, type AvisoItem } from './ui/Avisos';
 import { supabase } from '../lib/supabase';
 import { Login } from './screens/Login';
@@ -103,6 +107,8 @@ function Shell() {
   const [pagina, setPagina] = useState<Pagina>(() => paginaDeHash(window.location.hash, perfil.rol));
   const [paleta, setPaleta] = useState(false);
   const [masAbierto, setMasAbierto] = useState(false);
+  // Sube para volver a montar la pantalla cuando el "+" pide algo a la pantalla en la que ya estás.
+  const [remonta, setRemonta] = useState(0);
   // Dirección de la transición entre pantallas: hacia adelante entra desde la derecha, hacia atrás desde la izquierda.
   const [dx, setDx] = useState(0);
   const pagActual = useRef(pagina);
@@ -124,6 +130,21 @@ function Shell() {
       window.scrollTo({ top: 0 });
     },
     [mover],
+  );
+
+  const elegirFab = useCallback(
+    (id: AccionFab) => {
+      const destino = accionesFab(perfil.rol, paginas.map((p) => p.id)).find((a) => a.id === id)?.pagina;
+      if (!destino) return;
+      if (id === 'venta') pedirAccionInsumos('venta');
+      else if (id === 'reserva') pedirPestanaReservas('nueva');
+      else if (id === 'pago') pedirPestanaReservas('cobrar');
+      else if (id === 'checkin') pedirPestanaReservas('llegadas');
+      abrirCuarto(null);
+      if (pagActual.current === destino) setRemonta((n) => n + 1);
+      ir(destino);
+    },
+    [perfil.rol, paginas, abrirCuarto, ir],
   );
 
   useEffect(() => {
@@ -152,7 +173,7 @@ function Shell() {
   const alertasCaja = useAlertaCaja(gestiona);
   const turnoCaja = alertasCaja.some((a) => a.caja_turno === 'noche') ? 'noche' : alertasCaja.length ? 'tarde' : null;
   const avisos: AvisoItem[] = [
-    { id: 'limpiar', n: porLimpiar, texto: porLimpiar === 1 ? 'cuarto por limpiar' : 'cuartos por limpiar', icono: 'por_limpiar', ir: () => ir('limpieza') },
+    { id: 'limpiar', n: porLimpiar, texto: porLimpiar === 1 ? 'habitación por limpiar' : 'habitaciones por limpiar', icono: 'por_limpiar', ir: () => ir('limpieza') },
     ...(gestiona
       ? [
           { id: 'comprobantes', n: porRevisar, texto: porRevisar === 1 ? 'comprobante por revisar' : 'comprobantes por revisar', icono: 'factura' as const, ir: () => ir('comprobantes') },
@@ -165,6 +186,8 @@ function Shell() {
   // En móvil caben 5 pestañas con toques de 48 px: con más, 4 principales + "Más".
   const principales = paginas.length > 5 ? 4 : paginas.length;
   const extras = paginas.slice(principales);
+  const avisosDe: Partial<Record<Pagina, number>> = { limpieza: porLimpiar, comprobantes: porRevisar, caja: alertasCaja.length };
+  const masAvisos = extras.reduce((n, p) => n + (avisosDe[p.id] ?? 0), 0);
   const extraActiva = extras.some((p) => p.id === pagina);
   const iniciales = perfil.nombre
     .split(/\s+/)
@@ -243,6 +266,11 @@ function Shell() {
                 >
                   <span className="riel__ico">
                     <Icon name="mas" />
+                    {masAvisos > 0 && (
+                      <span className="riel__punto" aria-label={`${masAvisos} avisos en las demás secciones`}>
+                        {masAvisos}
+                      </span>
+                    )}
                   </span>
                   <span>Más</span>
                 </button>
@@ -265,9 +293,9 @@ function Shell() {
             <span className="marca">Hotel Andy</span>
           </p>
           {gestiona && (
-            <button type="button" className="buscador" onClick={() => setPaleta(true)} aria-label="Buscar un cuarto o ir a una sección">
+            <button type="button" className="buscador" onClick={() => setPaleta(true)} aria-label="Buscar una habitación o ir a una sección">
               <Icon name="buscar" size="sm" />
-              <span className="buscador__txt">Buscar un cuarto o una sección</span>
+              <span className="buscador__txt">Buscar una habitación o una sección</span>
               <kbd>Ctrl K</kbd>
             </button>
           )}
@@ -289,15 +317,16 @@ function Shell() {
         </header>
 
       <main className="contenido" id="contenido" style={{ ['--dx' as string]: `${dx}px` }}>
-        {pagina === 'inicio' && <Inicio ir={ir} porRevisar={porRevisar} cierre={turnoCaja} />}
-        {pagina === 'cuartos' && <Mapa />}
-        {pagina === 'reservas' && <Reservas />}
+        {pagina === 'inicio' && <Inicio key={remonta} ir={ir} porRevisar={porRevisar} cierre={turnoCaja} />}
+        {pagina === 'cuartos' && <Mapa key={remonta} />}
+        {pagina === 'reservas' && <Reservas key={remonta} />}
         {pagina === 'comprobantes' && <Comprobantes datos={comprobantes} />}
         {pagina === 'caja' && <Caja />}
         {pagina === 'limpieza' && <Limpieza />}
-        {pagina === 'inventario' && <Inventario />}
+        {pagina === 'inventario' && <Inventario key={remonta} />}
         {pagina === 'config' && <Config />}
       </main>
+      <Fab acciones={accionesFab(perfil.rol, paginas.map((p) => p.id))} onElegir={elegirFab} />
       </div>
 
       {masAbierto && (

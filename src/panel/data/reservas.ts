@@ -479,9 +479,10 @@ export function usePorCobrar() {
 }
 
 /** Atajo desde otras pantallas: "abre Reservas en esta pestaña". */
-let pestanaPendiente: 'cobrar' | null = null;
-export const pedirPestanaReservas = (p: 'cobrar') => void (pestanaPendiente = p);
-export function tomarPestanaReservas(): 'cobrar' | null {
+export type PedidoReservas = 'cobrar' | 'llegadas' | 'nueva';
+let pestanaPendiente: PedidoReservas | null = null;
+export const pedirPestanaReservas = (p: PedidoReservas) => void (pestanaPendiente = p);
+export function tomarPestanaReservas(): PedidoReservas | null {
   const p = pestanaPendiente;
   pestanaPendiente = null;
   return p;

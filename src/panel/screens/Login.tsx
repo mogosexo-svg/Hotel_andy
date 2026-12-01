@@ -40,7 +40,7 @@ export function Login() {
       <section className="login__marca">
         <p className="login__logo">Hotel Andy</p>
         <h1 className="login__lema">Todo el hotel, en una sola pantalla.</h1>
-        <p className="login__sub">Cuartos, limpieza e insumos al momento, sin preguntarle a nadie.</p>
+        <p className="login__sub">Habitaciones, limpieza e insumos al momento, sin preguntarle a nadie.</p>
       </section>
 
       <svg className="login__olas" viewBox="0 0 1600 120" preserveAspectRatio="none" aria-hidden="true">

@@ -6,13 +6,17 @@ import { fechaCorta, hoyEC } from '../lib/format';
 import { Aviso, ChipEstado, ErrorCarga, Skeleton } from '../ui/kit';
 import { Icon } from '../ui/Icon';
 import { HojaCuarto } from './HojaCuarto';
+import { ListaOcupadas } from './ocupadas/ListaOcupadas';
+import { tomarVistaCuartos } from '../data/ocupadas';
 
-const ORDEN: Estado[] = ['libre', 'ocupado', 'por_limpiar', 'limpiando', 'mantenimiento'];
+// "Ocupado" no va aquí: tiene su propia vista, Ocupadas.
+const ORDEN: Estado[] = ['libre', 'por_limpiar', 'limpiando', 'mantenimiento'];
 
 export function Mapa() {
   const { cuartos, cargando, error, recargar, cuartoAbierto, abrirCuarto, pulsos, enCurso, llegaHoy } = useCuartos();
   const { hotel } = usePerfil();
   const [filtro, setFiltro] = useState<Estado | null>(null);
+  const [vista, setVista] = useState<'pisos' | 'ocupadas'>(() => tomarVistaCuartos() ?? 'pisos');
 
   const cuenta = useMemo(() => {
     const c: Record<Estado, number> = { libre: 0, ocupado: 0, por_limpiar: 0, limpiando: 0, mantenimiento: 0 };
@@ -33,7 +37,7 @@ export function Mapa() {
     <section className="pantalla">
       <header className="pantalla__cab">
         <div>
-          <h1>Cuartos</h1>
+          <h1>Habitaciones</h1>
           <p className="pantalla__sub">{fechaCorta(hoy)} · se actualiza solo</p>
         </div>
       </header>
@@ -43,9 +47,23 @@ export function Mapa() {
       ) : cargando ? (
         <MapaSkeleton />
       ) : cuartos.length === 0 ? (
-        <Aviso icono="cuartos" titulo="Todavía no hay cuartos cargados" texto="Cuando la dueña los agregue, aparecerán aquí por piso." />
+        <Aviso icono="cuartos" titulo="Todavía no hay habitaciones cargadas" texto="Cuando la dueña las agregue, aparecerán aquí por piso." />
       ) : (
         <>
+          <div className="filtros" role="group" aria-label="Cómo ver las habitaciones">
+            <button type="button" className="filtro" aria-pressed={vista === 'pisos'} onClick={() => setVista('pisos')}>
+              <Icon name="cuartos" size="sm" /> Por piso
+            </button>
+            <button type="button" className="filtro" aria-pressed={vista === 'ocupadas'} onClick={() => setVista('ocupadas')}>
+              <Icon name="ocupado" size="sm" /> Ocupadas
+              <span className="filtro__n">{cuenta.ocupado}</span>
+            </button>
+          </div>
+
+          {vista === 'ocupadas' ? (
+            <ListaOcupadas onVerPisos={() => setVista('pisos')} />
+          ) : (
+            <>
           <div className="filtros filtros--scroll" role="group" aria-label="Filtrar por estado">
             {ORDEN.map((e) => (
               <button
@@ -62,7 +80,7 @@ export function Mapa() {
             ))}
           </div>
 
-          <div className="edificio" role="list" aria-label="Cuartos por piso">
+          <div className="edificio" role="list" aria-label="Habitaciones por piso">
             <div className="edificio__techo" aria-hidden="true" />
             {pisos.map(([piso, lista]) => (
               <section key={piso} className="piso" role="listitem" aria-label={`Piso ${piso}`}>
@@ -80,7 +98,7 @@ export function Mapa() {
                           type="button"
                           className={`cuarto e-${c.estado} ${pulsos.has(c.id) ? 'is-pulso' : ''} ${filtro && filtro !== c.estado ? 'is-tenue' : ''}`}
                           onClick={() => abrirCuarto(c.id)}
-                          aria-label={`Cuarto ${c.numero}, ${c.tipo}, ${ESTADOS[c.estado].palabra}`}
+                          aria-label={`Habitación ${c.numero}, ${c.tipo}, ${ESTADOS[c.estado].palabra}`}
                         >
                           <span className="cuarto__num">{c.numero}</span>
                           <span className="cuarto__tipo">{c.tipo}</span>
@@ -108,6 +126,8 @@ export function Mapa() {
             ))}
             <div className="edificio__base" aria-hidden="true" />
           </div>
+            </>
+          )}
         </>
       )}
 
@@ -118,7 +138,7 @@ export function Mapa() {
 
 function MapaSkeleton() {
   return (
-    <div aria-busy="true" aria-label="Cargando cuartos" className="edificio">
+    <div aria-busy="true" aria-label="Cargando habitaciones" className="edificio">
       {[5, 4, 3, 2, 1].map((p) => (
         <div key={p} className="piso">
           <Skeleton h="2.5rem" w="3rem" />

@@ -8,7 +8,7 @@ import { nombreTurno } from './caja/logica';
 import { nivelStock } from '../lib/stock';
 import type { Pagina } from '../nav';
 import { Aviso, BarraStock, Boton, ErrorCarga, Skeleton } from '../ui/kit';
-import { pedirAccionInsumos } from '../data/insumos';
+import { pedirVistaCuartos } from '../data/ocupadas';
 import { Icon } from '../ui/Icon';
 import { GraficoOcupacion, GraficoCanales } from './graficos';
 import { HojaCuarto } from './HojaCuarto';
@@ -90,15 +90,6 @@ export function Inicio({ ir, porRevisar, cierre }: { ir: (p: Pagina) => void; po
           </h1>
           <p className="pantalla__sub">Así está el hotel ahora</p>
         </div>
-        <Boton
-          icono="dinero"
-          onClick={() => {
-            pedirAccionInsumos('venta');
-            ir('inventario');
-          }}
-        >
-          Vender
-        </Boton>
       </header>
 
       {error ? (
@@ -122,12 +113,13 @@ function InicioDatos({ r, serie, ir, hoy, temporada, porRevisar, cierre }: { r: 
     return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([dia, centavos]) => ({ dia, centavos }));
   }, [serie]);
   const fichas: Ficha[] = [
-    { id: 'limpiar', icono: 'por_limpiar', clase: 'e-por_limpiar', titulo: 'Por limpiar', n: r.por_limpiar, sub: r.por_limpiar === 1 ? 'cuarto esperando' : 'cuartos esperando', pagina: 'limpieza' },
-    { id: 'limpiando', icono: 'limpiando', clase: 'e-limpiando', titulo: 'Limpiando', n: r.limpiando, sub: r.limpiando === 1 ? 'cuarto ahora' : 'cuartos ahora', pagina: 'limpieza' },
-    { id: 'arreglo', icono: 'mantenimiento', clase: 'e-mantenimiento', titulo: 'En arreglo', n: r.en_arreglo, sub: r.en_arreglo === 1 ? 'cuarto fuera de servicio' : 'cuartos fuera de servicio', pagina: 'cuartos' },
+    { id: 'limpiar', icono: 'por_limpiar', clase: 'e-por_limpiar', titulo: 'Por limpiar', n: r.por_limpiar, sub: r.por_limpiar === 1 ? 'habitación esperando' : 'habitaciones esperando', pagina: 'limpieza' },
+    { id: 'limpiando', icono: 'limpiando', clase: 'e-limpiando', titulo: 'Limpiando', n: r.limpiando, sub: r.limpiando === 1 ? 'habitación ahora' : 'habitaciones ahora', pagina: 'limpieza' },
+    { id: 'arreglo', icono: 'mantenimiento', clase: 'e-mantenimiento', titulo: 'En arreglo', n: r.en_arreglo, sub: r.en_arreglo === 1 ? 'habitación fuera de servicio' : 'habitaciones fuera de servicio', pagina: 'cuartos' },
     { id: 'stock', icono: 'inventario', clase: 'e-stock', titulo: 'Se está acabando', n: r.insumos_bajos.length, sub: r.insumos_bajos.length === 1 ? 'insumo por reponer' : 'insumos por reponer', pagina: 'inventario' },
   ];
   const abierto = cuartos.find((c) => c.id === cuartoAbierto) ?? null;
+  const [masNumeros, setMasNumeros] = useState(false);
 
   return (
     <>
@@ -156,9 +148,19 @@ function InicioDatos({ r, serie, ir, hoy, temporada, porRevisar, cierre }: { r: 
           <Icon name="siguiente" size="sm" />
         </button>
       )}
+      <button type="button" className="card b-card b-comp" onClick={() => { pedirVistaCuartos('ocupadas'); ir('cuartos'); }}>
+        <span className="b-burbuja">
+          <Icon name="ocupado" />
+        </span>
+        <span className="b-comp__txt">
+          <b>Ocupadas ahora: {r.ocupados}</b>
+          <small>{r.ocupados === 0 ? 'Ninguna por ahora' : 'Quién está y cuánto falta por cobrar'}</small>
+        </span>
+        <Icon name="siguiente" size="sm" />
+      </button>
       <TarjetaHoy hoy={hoy} llegadas={r.llegadas_hoy.length} salidas={r.salidas_hoy.length} temporada={temporada} ir={ir} />
       <TarjetaPisos cuartos={cuartos} abrirCuarto={abrirCuarto} ir={ir} />
-      <MedidorOcupacion pct={r.ocupacion_pct} ocupados={r.ocupados} total={r.cuartos} libres={libres} ir={ir} />
+      <MedidorOcupacion pct={r.ocupacion_pct} ocupados={r.ocupados} total={r.cuartos} libres={libres} />
       <Fichas fichas={fichas} ir={ir} />
       <TarjetaIngresos dias={dias} dineroMes={r.dinero_mes_centavos} />
 
@@ -196,13 +198,21 @@ function InicioDatos({ r, serie, ir, hoy, temporada, porRevisar, cierre }: { r: 
         </span>
       </button>
 
+      {!masNumeros ? (
+        <div className="b-masnum">
+          <Boton variante="quiet" icono="tendencia" onClick={() => setMasNumeros(true)}>
+            Ver más números del mes
+          </Boton>
+        </div>
+      ) : (
+        <>
       <div className="card b-card tarjeta tarjeta--grafico b-ocup">
-        <h2 className="card__titulo">Cuartos ocupados por día</h2>
+        <h2 className="card__titulo">Habitaciones ocupadas por día</h2>
         <p className="grafico__sub">Últimos 30 días</p>
         {hayDatos ? (
           <GraficoOcupacion serie={serie} />
         ) : (
-          <Aviso icono="cuartos" titulo="Aún no hay estadías en estos días" texto="Cuando haya reservas con check-in, aquí verás cómo se fue llenando el hotel." accion={{ texto: 'Ver los cuartos', onClick: () => ir('cuartos') }} />
+          <Aviso icono="cuartos" titulo="Aún no hay estadías en estos días" texto="Cuando haya reservas con check-in, aquí verás cómo se fue llenando el hotel." accion={{ texto: 'Ver las habitaciones', onClick: () => ir('cuartos') }} />
         )}
       </div>
 
@@ -211,6 +221,8 @@ function InicioDatos({ r, serie, ir, hoy, temporada, porRevisar, cierre }: { r: 
         <p className="grafico__sub">Últimos 30 días</p>
         {hayDatos ? <GraficoCanales serie={serie} /> : <p className="tarjeta__linea">Todavía no hay ingresos que mostrar.</p>}
       </div>
+        </>
+      )}
     </div>
     {abierto && <HojaCuarto cuarto={abierto} onCerrar={() => abrirCuarto(null)} />}
     </>

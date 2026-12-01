@@ -44,7 +44,7 @@ export function Paleta({
       .map((c) => ({
         id: `c-${c.id}`,
         icono: c.estado,
-        texto: `Cuarto ${c.numero}`,
+        texto: `Habitación ${c.numero}`,
         detalle: `${c.tipo} · ${ESTADOS[c.estado].palabra}`,
         ir: () => {
           onIr('cuartos');
@@ -74,7 +74,7 @@ export function Paleta({
           <input
             ref={input}
             value={q}
-            placeholder="Busca un cuarto (204, triple, por limpiar) o una pantalla"
+            placeholder="Busca una habitación (204, triple, por limpiar) o una pantalla"
             aria-label="Buscar"
             role="combobox"
             aria-expanded="true"

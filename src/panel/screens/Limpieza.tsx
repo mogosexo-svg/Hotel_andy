@@ -61,9 +61,9 @@ export function Limpieza() {
           <h1>{rol === 'limpieza' ? `Hola, ${nombre.split(' ')[0]}` : 'Limpieza'}</h1>
           <p className="pantalla__sub">
             {filas === null && !error
-              ? 'Buscando tus cuartos…'
+              ? 'Buscando tus habitaciones…'
               : items.length === 0
-                ? 'No hay cuartos por limpiar'
+                ? 'No hay habitaciones por limpiar'
                 : `${porLimpiar} por limpiar${limpiando ? ` · ${limpiando} limpiando` : ''}`}
           </p>
         </div>
@@ -77,7 +77,7 @@ export function Limpieza() {
           <Skeleton h="11rem" r="20px" />
         </div>
       ) : items.length === 0 ? (
-        <Aviso icono="libre" titulo="Todo está limpio" texto="Cuando alguien haga check-out, el cuarto aparece aquí al instante." />
+        <Aviso icono="libre" titulo="Todo está limpio" texto="Cuando alguien haga check-out, la habitación aparece aquí al instante." />
       ) : (
         <ul className="limpieza-lista" ref={listaRef}>
           {items.map(({ f, c }, i) => {
