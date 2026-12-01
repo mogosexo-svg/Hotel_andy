@@ -2,6 +2,7 @@ import type { PorCobrar as Fila } from "../../data/reservas";
 import { dinero, fechaCorta } from "../../lib/format";
 import { Icon } from "../../ui/Icon";
 import { Aviso, Boton, ErrorCarga, Skeleton } from "../../ui/kit";
+import { destinoCobro, type DestinoCobro } from "./logica";
 import { ChipReserva } from "./piezas";
 
 /** Quién debe plata: una fila por reserva con saldo y un botón para cargar el pago. */
@@ -14,7 +15,7 @@ export function PorCobrar({
   lista: Fila[] | null;
   error: boolean;
   onReintentar: () => void;
-  onPagar: (id: string) => void;
+  onPagar: (id: string, destino: DestinoCobro) => void;
 }) {
   if (error) return <ErrorCarga onReintentar={onReintentar} />;
   if (lista === null)
@@ -59,9 +60,14 @@ export function PorCobrar({
               Falta {dinero(r.saldo)}
             </span>
           </div>
-          <Boton icono="dinero" onClick={() => onPagar(r.id)}>
-            Cargar pago
-          </Boton>
+          {(() => {
+            const d = destinoCobro(r);
+            return (
+              <Boton icono="dinero" onClick={() => onPagar(r.id, d)}>
+                {d === "pago" ? "Cargar pago" : d === "cobrar" ? "Cobrar pendientes" : "Ver la cuenta"}
+              </Boton>
+            );
+          })()}
         </li>
       ))}
     </ul>

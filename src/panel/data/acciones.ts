@@ -4,6 +4,7 @@ import { useCuartos } from './cuartos';
 import { usePerfil } from './sesion';
 import { useToast } from '../ui/Toast';
 import { mensajeError } from '../lib/errores';
+import type { ItemCuenta } from '../screens/reservas/logica';
 
 export interface CuentaReserva {
   total_centavos: number | null;
@@ -11,6 +12,10 @@ export interface CuentaReserva {
   consumos_pendientes: { id: string; producto: string; cantidad: number; total_centavos: number }[];
   consumos_pendientes_centavos: number;
   saldo_centavos: number;
+  items: ItemCuenta[];
+  subtotal: number;
+  iva: number;
+  total_cuenta: number;
 }
 
 interface CuartoRef {

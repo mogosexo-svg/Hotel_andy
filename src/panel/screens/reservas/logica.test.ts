@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { anticipoSugerido, barra, canalDe, cuentaAtras, diasEntre, diaCorto, enRangos, esFinde, libresPorNoche, montoACentavos, movimientos, rangoDias, sumarDias, tramo, validarReserva, saldoReserva, ordenPorCobrar, emailValido, normalizarEmail } from './logica';
+import { anticipoSugerido, barra, canalDe, cuentaAtras, diasEntre, diaCorto, enRangos, esFinde, libresPorNoche, montoACentavos, movimientos, rangoDias, sumarDias, tramo, validarReserva, saldoReserva, ordenPorCobrar, emailValido, normalizarEmail, destinoCobro, marcaItem, sePuedeQuitar, hayPendientes, pendientesDe, resumenCuenta, pendientesConsumos, type ItemCuenta } from './logica';
 
 describe('fechas', () => {
   it('suma y resta días cruzando mes y año', () => {
@@ -149,5 +149,41 @@ describe('por cobrar', () => {
     expect(emailValido('ana@correo.com')).toBe(true);
     expect(emailValido('anacorreo.com')).toBe(false);
     expect(emailValido('ana@correo')).toBe(false);
+  });
+});
+
+describe('cuenta tipo factura', () => {
+  const it0 = (o: Partial<ItemCuenta>): ItemCuenta => ({ tipo: 'consumo', id: 'x', concepto: 'Agua', cantidad: 1, precio_unitario: 100, total: 100, pagado: false, creado_en: '', ...o });
+  const hosp = it0({ tipo: 'hospedaje', id: null, total: 10000, pagado: true });
+  const toalla = it0({ tipo: 'cargo', concepto: 'Toalla extraviada', total: 1000 });
+  const agua = it0({ pagado: true });
+
+  it('marca cada línea', () => {
+    expect(marcaItem(hosp)).toBe('pagado');
+    expect(marcaItem({ ...hosp, pagado: false })).toBeNull();
+    expect(marcaItem(toalla)).toBe('por_cobrar');
+    expect(marcaItem(agua)).toBe('pagado');
+  });
+  it('solo se quita lo no pagado que no es hospedaje', () => {
+    expect(sePuedeQuitar(toalla)).toBe(true);
+    expect(sePuedeQuitar(agua)).toBe(false);
+    expect(sePuedeQuitar(hosp)).toBe(false);
+  });
+  it('pendientes: se muestra "Cobrar pendientes" solo si hay y suma lo por cobrar', () => {
+    expect(hayPendientes([hosp, agua])).toBe(false);
+    expect(hayPendientes([hosp, agua, toalla])).toBe(true);
+    expect(pendientesDe([hosp, agua, toalla, it0({ total: 250 })])).toBe(1250);
+  });
+  it('resumen: total − pagado = falta', () => {
+    expect(resumenCuenta({ total_cuenta: 11100, saldo_centavos: 1000 })).toEqual({ total: 11100, pagado: 10100, falta: 1000 });
+    expect(resumenCuenta({ total_cuenta: 5000, saldo_centavos: -200 }).falta).toBe(0);
+  });
+  it('pendientesConsumos ignora cobrados y anulados', () => {
+    expect(pendientesConsumos([{ total_centavos: 300, medio: null, anulado_en: null }, { total_centavos: 500, medio: 'efectivo', anulado_en: null }, { total_centavos: 900, medio: null, anulado_en: 'x' }])).toBe(300);
+  });
+  it('Por cobrar: a dónde lleva "Cargar pago"', () => {
+    expect(destinoCobro({ total: 5000, pagado: 5000, pendientes: 750 })).toBe('cobrar');
+    expect(destinoCobro({ total: 5000, pagado: 2000, pendientes: 750 })).toBe('cuenta');
+    expect(destinoCobro({ total: 5000, pagado: 2000, pendientes: 0 })).toBe('pago');
   });
 });

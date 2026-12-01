@@ -3,7 +3,7 @@ import { supabase } from '../../lib/supabase';
 import type { Enums } from '../../lib/database.types';
 import { usePerfil } from './sesion';
 import { mensajeError } from '../lib/errores';
-import { canalDe, normalizarEmail, ordenPorCobrar, saldoReserva, sumarDias, type EstadoReserva, type Fuente } from '../screens/reservas/logica';
+import { canalDe, normalizarEmail, ordenPorCobrar, pendientesConsumos, saldoReserva, sumarDias, type EstadoReserva, type Fuente } from '../screens/reservas/logica';
 import type { Rango } from '../screens/config/logica';
 import { cargarTemporadas } from './config';
 
@@ -320,6 +320,33 @@ export function useOperaciones() {
       return error ? mal(error) : bien({ fotoFallo });
     },
 
+    async agregarCargo(reserva: string, concepto: string, precio: number, cantidad: number, producto?: string): Promise<Resultado> {
+      const { error } = await supabase.rpc('agregar_cargo', {
+        p_reserva: reserva,
+        p_concepto: concepto,
+        p_precio_unitario_centavos: precio,
+        p_cantidad: cantidad,
+        p_producto: producto,
+      });
+      return error ? mal(error) : bien(undefined);
+    },
+
+    async anularConsumo(consumo: string, motivo: string): Promise<Resultado> {
+      const { error } = await supabase.rpc('anular_consumo', { p_consumo: consumo, p_motivo: motivo.trim() || undefined });
+      return error ? mal(error) : bien(undefined);
+    },
+
+    async cobrarPendientes(reserva: string, medio: Enums<'medio_pago'>): Promise<Resultado<number>> {
+      const { data, error } = await supabase.rpc('cobrar_pendientes', { p_reserva: reserva, p_medio: medio });
+      return error ? mal(error) : bien((data as { cobrado_centavos?: number } | null)?.cobrado_centavos ?? 0);
+    },
+
+    /** Datos del huésped para el encabezado de la cuenta. */
+    async huesped(id: string): Promise<{ documento: string | null; telefono: string | null; email: string | null } | null> {
+      const { data } = await supabase.from('huespedes').select('documento, telefono, email').eq('id', id).maybeSingle();
+      return data;
+    },
+
     /** Corrige los datos de un huésped. El teléfono lo normaliza la base (trigger). */
     async editarHuesped(id: string, d: NuevoHuesped): Promise<Resultado<HuespedFila>> {
       const { data, error } = await supabase
@@ -386,6 +413,8 @@ export interface PorCobrar {
   total: number;
   pagado: number;
   saldo: number;
+  /** Consumos y cargos cargados a la habitación sin cobrar. */
+  pendientes: number;
 }
 
 /** Reservas con saldo > 0 (misma fórmula que `cuenta_reserva`). Se refresca sola cuando cambian reservas, pagos o consumos. */
@@ -416,6 +445,7 @@ export function usePorCobrar() {
       total: r.total_centavos ?? 0,
       pagado: r.pagos.reduce((a, p) => a + p.monto_centavos, 0),
       saldo: saldoReserva(r.total_centavos, r.pagos, r.consumos),
+      pendientes: pendientesConsumos(r.consumos),
     }));
     setLista(ordenPorCobrar(filas.filter((f) => f.saldo > 0)));
   }, [hotelId]);

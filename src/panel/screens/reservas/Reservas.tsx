@@ -28,7 +28,7 @@ export function Reservas() {
   const [desde, setDesde] = useState(hoy);
   const [dia, setDia] = useState(hoy);
   const [nueva, setNueva] = useState<Inicio | null>(null);
-  const [abierta, setAbierta] = useState<{ id: string; pagar?: boolean } | null>(null);
+  const [abierta, setAbierta] = useState<{ id: string; pagar?: boolean; abrir?: 'cuenta' | 'cobrar' } | null>(null);
   const ahora = useAhora();
 
   const [vista, setVista] = useState(7);
@@ -97,7 +97,7 @@ export function Reservas() {
       </div>
 
       {pestana === 'cobrar' ? (
-        <PorCobrar lista={cobrar.lista} error={cobrar.error} onReintentar={cobrar.recargar} onPagar={(id) => setAbierta({ id, pagar: true })} />
+        <PorCobrar lista={cobrar.lista} error={cobrar.error} onReintentar={cobrar.recargar} onPagar={(id, d) => setAbierta(d === 'pago' ? { id, pagar: true } : { id, abrir: d })} />
       ) : pestana === 'huespedes' ? (
         <Huespedes onNueva={abrirNueva} onAbrirReserva={(id) => setAbierta({ id })} />
       ) : errorCuartos || error ? (
@@ -210,7 +210,7 @@ export function Reservas() {
           }}
         />
       )}
-      {abierta && <HojaReserva id={abierta.id} pagar={abierta.pagar} cuartos={cuartos} reservas={reservas} parchar={parchar} refrescar={() => Promise.all([refrescar(), cobrar.refrescar()]).then(() => undefined)} onCerrar={() => setAbierta(null)} />}
+      {abierta && <HojaReserva id={abierta.id} pagar={abierta.pagar} abrir={abierta.abrir} cuartos={cuartos} reservas={reservas} parchar={parchar} refrescar={() => Promise.all([refrescar(), cobrar.refrescar()]).then(() => undefined)} onCerrar={() => setAbierta(null)} />}
     </section>
   );
 }

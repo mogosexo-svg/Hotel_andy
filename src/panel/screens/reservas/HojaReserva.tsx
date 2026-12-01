@@ -8,9 +8,10 @@ import { Boton, Hoja, Skeleton } from '../../ui/kit';
 import { useToast } from '../../ui/Toast';
 import { FormSalida } from '../HojaCuarto';
 import { anticipoSugerido, centavosATexto, cuentaAtras, diasEntre, fuenteTexto, montoACentavos, sumarDias } from './logica';
+import { Cuenta } from './Cuenta';
 import { ChipReserva, Pasos, useAhora } from './piezas';
 
-type Vista = 'menu' | 'pago' | 'mover' | 'editar' | 'cancelar' | 'salida';
+type Vista = 'menu' | 'cuenta' | 'pago' | 'mover' | 'editar' | 'cancelar' | 'salida';
 
 interface Props {
   id: string;
@@ -21,10 +22,13 @@ interface Props {
   onCerrar: () => void;
   /** Abre directo el formulario de pago (desde "Registrar anticipo" al crear). */
   pagar?: boolean;
+  /** Abre directo la cuenta, o el cobro de lo pendiente (desde Por cobrar). */
+  abrir?: 'cuenta' | 'cobrar';
 }
 
 const TITULOS: Record<Vista, string> = {
   menu: '',
+  cuenta: 'Cuenta',
   pago: 'Registrar pago',
   mover: 'Mover la reserva',
   editar: 'Editar datos',
@@ -32,13 +36,13 @@ const TITULOS: Record<Vista, string> = {
   salida: 'Salida del huésped',
 };
 
-export function HojaReserva({ id, cuartos, reservas, parchar, refrescar, onCerrar, pagar }: Props) {
+export function HojaReserva({ id, cuartos, reservas, parchar, refrescar, onCerrar, pagar, abrir }: Props) {
   const ops = useOperaciones();
   const acc = useAcciones();
   const enLista = reservas.find((x) => x.id === id) ?? null;
   const [r, setR] = useState<ReservaVista | null>(enLista);
   const [fallo, setFallo] = useState(false);
-  const [vista, setVista] = useState<Vista>(pagar ? 'pago' : 'menu');
+  const [vista, setVista] = useState<Vista>(pagar ? 'pago' : abrir ? 'cuenta' : 'menu');
   const [cuenta, setCuenta] = useState<CuentaReserva | null | undefined>(undefined);
   const [ocupado, setOcupado] = useState(false);
   const ahora = useAhora();
@@ -64,6 +68,10 @@ export function HojaReserva({ id, cuartos, reservas, parchar, refrescar, onCerra
     if (estado) recargarCuenta();
   }, [estado, total, recargarCuenta]);
 
+  const cambioCuenta = () => {
+    recargarCuenta();
+    void refrescar();
+  };
   const cuarto = r ? (cuartos.find((c) => c.id === r.habitacionId) ?? null) : null;
   const volver = () => setVista('menu');
 
@@ -183,6 +191,11 @@ export function HojaReserva({ id, cuartos, reservas, parchar, refrescar, onCerra
           )}
 
           <div className="hoja__acciones">
+            {cuenta && (
+              <Boton variante="quiet" icono="factura" onClick={() => setVista('cuenta')}>
+                Ver la cuenta
+              </Boton>
+            )}
             {noEmpezo && r.entrada <= hoy && (
               <Boton huge icono="ocupado" cargando={ocupado} onClick={() => void checkIn()}>
                 Hacer check-in
@@ -226,6 +239,7 @@ export function HojaReserva({ id, cuartos, reservas, parchar, refrescar, onCerra
           onHecho={(medio) => acc.checkOut({ id: cuarto.id, numero: cuarto.numero }, r.id, medio).then((ok) => ok && onCerrar())}
         />
       )}
+      {vista === 'cuenta' && <Cuenta r={r} numeroCuarto={cuarto.numero} cuenta={cuenta} inicial={abrir === 'cobrar' ? 'cobrar' : undefined} onCambio={cambioCuenta} onAtras={volver} />}
       {vista === 'pago' && (
         <FormPago
           r={r}

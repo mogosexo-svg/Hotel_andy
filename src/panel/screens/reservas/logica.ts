@@ -158,14 +158,52 @@ export function validarReserva(b: BorradorReserva, hoy: string): string | null {
 export { sinTildes } from '../../lib/format';
 
 /* ---------- Por cobrar ---------- */
+/** Lo cargado a la habitación que todavía no se cobra (consumos y cargos con `medio` null, no anulados). */
+export function pendientesConsumos(consumos: { total_centavos: number | null; medio: string | null; anulado_en: string | null }[]): number {
+  return consumos.filter((c) => c.medio === null && c.anulado_en === null).reduce((a, c) => a + (c.total_centavos ?? 0), 0);
+}
+
 /** Misma fórmula que `cuenta_reserva` en SQL: total + consumos cargados a la habitación sin pagar − pagos. */
 export function saldoReserva(
   total: number | null,
   pagos: { monto_centavos: number }[],
   consumos: { total_centavos: number | null; medio: string | null; anulado_en: string | null }[],
 ): number {
-  const pendientes = consumos.filter((c) => c.medio === null && c.anulado_en === null).reduce((a, c) => a + (c.total_centavos ?? 0), 0);
-  return (total ?? 0) + pendientes - pagos.reduce((a, p) => a + p.monto_centavos, 0);
+  return (total ?? 0) + pendientesConsumos(consumos) - pagos.reduce((a, p) => a + p.monto_centavos, 0);
+}
+
+/** A dónde lleva "Cargar pago": solo consumos → cobrar pendientes; hospedaje debe y hay consumos → la cuenta; si no, registrar pago. */
+export type DestinoCobro = 'pago' | 'cobrar' | 'cuenta';
+export function destinoCobro(r: { total: number; pagado: number; pendientes: number }): DestinoCobro {
+  if (r.pendientes <= 0) return 'pago';
+  return r.pagado >= r.total ? 'cobrar' : 'cuenta';
+}
+
+/* ---------- Cuenta tipo factura ---------- */
+export interface ItemCuenta {
+  tipo: 'hospedaje' | 'consumo' | 'cargo';
+  id: string | null;
+  concepto: string;
+  cantidad: number;
+  precio_unitario: number;
+  total: number;
+  pagado: boolean;
+  creado_en: string;
+}
+/** Marca de cada línea: el hospedaje solo la lleva cuando ya está pagado (los pagos parciales los cuenta el "Falta"). */
+export function marcaItem(i: ItemCuenta): 'pagado' | 'por_cobrar' | null {
+  if (i.pagado) return 'pagado';
+  return i.tipo === 'hospedaje' ? null : 'por_cobrar';
+}
+/** Solo un consumo o cargo sin pagar se puede quitar. */
+export const sePuedeQuitar = (i: ItemCuenta) => i.tipo !== 'hospedaje' && !i.pagado && i.id !== null;
+/** Lo que se cobra con "Cobrar pendientes". */
+export const pendientesDe = (items: ItemCuenta[]) => items.filter((i) => i.tipo !== 'hospedaje' && !i.pagado).reduce((a, i) => a + i.total, 0);
+export const hayPendientes = (items: ItemCuenta[]) => items.some((i) => i.tipo !== 'hospedaje' && !i.pagado);
+/** Total, pagado (pagos + consumos ya cobrados) y lo que falta, de modo que total − pagado = falta. */
+export function resumenCuenta(c: { total_cuenta: number; saldo_centavos: number }) {
+  const falta = Math.max(0, c.saldo_centavos);
+  return { total: c.total_cuenta, pagado: c.total_cuenta - c.saldo_centavos, falta };
 }
 
 /** Primero lo que ya llegó o está en curso, después por fecha de entrada. */
