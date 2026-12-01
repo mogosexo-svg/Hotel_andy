@@ -4,6 +4,7 @@ import type { Database } from '../../lib/database.types';
 import { usePerfil } from './sesion';
 import { mensajeError } from '../lib/errores';
 import type { Cuadre } from './insumos';
+import type { Reporte } from '../screens/caja/logica';
 
 export type Cierre = Database['public']['Tables']['cierres_caja']['Row'];
 export interface Movimiento {
@@ -17,6 +18,8 @@ export interface ResumenCaja {
   turno: 'tarde' | 'noche';
   hora: string;
   cerrado: boolean;
+  /** El cierre al que irá lo que entra ahora (cerrada la noche: la tarde de mañana). */
+  siguiente: { fecha: string; turno: 'tarde' | 'noche'; hora: string };
   desde: string;
   hasta: string;
   efectivo_centavos: number;
@@ -87,6 +90,38 @@ export type ResultadoCierre = { ok: true; cierre: Cierre } | { ok: false; mensaj
 export async function cerrarCaja(hotelId: string, turno: string, contado: number, nota: string): Promise<ResultadoCierre> {
   const { data, error } = await supabase.rpc('cerrar_caja', { p_hotel: hotelId, p_turno: turno, p_efectivo_contado_centavos: contado, p_nota: nota.trim() || undefined });
   return error ? { ok: false, mensaje: mensajeError(error) } : { ok: true, cierre: data as unknown as Cierre };
+}
+
+/** IVA de `hoteles.reglas`, solo para la nota bajo la tabla; null si no se pudo leer. */
+export interface ReglaIva {
+  consumos_pct: number;
+  hospedaje_pct: number;
+}
+export interface ReporteVista {
+  reporte: Reporte;
+  iva: ReglaIva | null;
+}
+
+async function conIva(hotelId: string, r: PromiseLike<{ data: unknown; error: { message: string; code?: string } | null }>): Promise<ReporteVista> {
+  const [rep, h] = await Promise.all([r, supabase.from('hoteles').select('reglas').eq('id', hotelId).maybeSingle()]);
+  if (rep.error) throw rep.error;
+  const iva = (h.data?.reglas as { iva?: Partial<ReglaIva> } | null)?.iva;
+  const ok = typeof iva?.consumos_pct === 'number' && typeof iva.hospedaje_pct === 'number';
+  return { reporte: rep.data as Reporte, iva: ok ? (iva as ReglaIva) : null };
+}
+/** Reporte del período abierto. Lanza el error de la base; la hoja lo traduce con `mensajeError`. */
+export const cargarReporteCaja = (hotelId: string) => conIva(hotelId, supabase.rpc('reporte_caja', { p_hotel: hotelId }));
+/** Reporte de un cierre ya guardado. */
+export const cargarReporteCierre = (hotelId: string, cierreId: string) => conIva(hotelId, supabase.rpc('reporte_cierre', { p_cierre: cierreId }));
+
+/** Horas de los cierres (`reglas.cierres_caja`). Devuelve cómo volver atrás. */
+export async function guardarHorasCierre(hotelId: string, tarde: string, noche: string, previo: { tarde: string; noche: string }): Promise<() => Promise<void>> {
+  const llamar = async (t: string, n: string) => {
+    const { error } = await supabase.rpc('guardar_horas_cierre', { p_hotel: hotelId, p_tarde: t, p_noche: n });
+    if (error) throw error;
+  };
+  await llamar(tarde, noche);
+  return () => llamar(previo.tarde, previo.noche);
 }
 
 const permiso = () => (typeof Notification === 'undefined' ? 'unsupported' : Notification.permission);

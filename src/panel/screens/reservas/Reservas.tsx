@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import '../../styles/reservas.css';
 import { useCuartos } from '../../data/cuartos';
-import { usePorCobrar, useReservas, useTemporadaAlta } from '../../data/reservas';
+import { tomarPestanaReservas, usePorCobrar, useReservas, useTemporadaAlta } from '../../data/reservas';
 import { fechaCorta, hoyEC } from '../../lib/format';
 import { Aviso, Boton, ErrorCarga, Skeleton } from '../../ui/kit';
 import { Icon } from '../../ui/Icon';
@@ -24,7 +24,7 @@ export function Reservas() {
   const hoy = hoyEC();
   const ancho = useAncho();
   const { cuartos, cargando: cargandoCuartos, error: errorCuartos, recargar: recargarCuartos } = useCuartos();
-  const [pestana, setPestana] = useState<Pestana>('calendario');
+  const [pestana, setPestana] = useState<Pestana>(() => tomarPestanaReservas() ?? 'calendario');
   const [desde, setDesde] = useState(hoy);
   const [dia, setDia] = useState(hoy);
   const [nueva, setNueva] = useState<Inicio | null>(null);

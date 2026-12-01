@@ -1,8 +1,66 @@
 import { useState } from 'react';
 import { usePerfil } from '../../data/sesion';
 import { cargarHotel, guardarHotel, useCarga } from '../../data/config';
+import { guardarHorasCierre } from '../../data/caja';
+import { Boton } from '../../ui/kit';
 import { Cambiar, Estados, HojaCambio, Intro, Opciones, Renglon, useGuardar } from './ui';
 import { CAMPOS_REGLAS, cambioCampo, leerCampo, mostrarCampo, parsearCampo, centavosAInput, type CampoRegla } from './logica';
+
+const HORA = /^\d{2}:\d{2}$/;
+
+/** Horas a las que toca el cierre de caja (`reglas.cierres_caja`). Se guardan con su propia función: no tocan el resto de las reglas. */
+function CierresCaja({ reglas, guardar, hotelId }: { reglas: Record<string, unknown>; guardar: ReturnType<typeof useGuardar>; hotelId: string }) {
+  const c = (reglas.cierres_caja ?? {}) as { tarde?: string; noche?: string };
+  const previo = { tarde: c.tarde?.slice(0, 5) ?? '15:00', noche: c.noche?.slice(0, 5) ?? '22:00' };
+  const [tarde, setTarde] = useState(previo.tarde);
+  const [noche, setNoche] = useState(previo.noche);
+  const [guardando, setGuardando] = useState(false);
+  const [error, setError] = useState('');
+  const igual = tarde === previo.tarde && noche === previo.noche;
+
+  const enviar = async () => {
+    if (!HORA.test(tarde) || !HORA.test(noche)) return setError('Escribe las dos horas, por ejemplo 15:00.');
+    if (tarde >= noche) return setError('El cierre de la tarde tiene que ser antes que el de la noche.');
+    setError('');
+    setGuardando(true);
+    await guardar(() => guardarHorasCierre(hotelId, tarde, noche, previo), `Guardado: cierres a las ${tarde} y a las ${noche}`);
+    setGuardando(false);
+  };
+
+  return (
+    <section className="card cfg-card" aria-labelledby="g-cierres">
+      <h3 className="cfg-card__titulo" id="g-cierres">
+        Cierres de caja
+      </h3>
+      <p className="cfg-nota">A estas horas te avisamos que toca cerrar la caja. El cambio vale desde ya.</p>
+      <form
+        className="cfg-form"
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          void enviar();
+        }}
+      >
+        <div className="campo">
+          <label htmlFor="cierre-tarde">Cierre de la tarde</label>
+          <input id="cierre-tarde" className="input" type="time" value={tarde} onChange={(e) => setTarde(e.target.value)} />
+        </div>
+        <div className="campo">
+          <label htmlFor="cierre-noche">Cierre de la noche</label>
+          <input id="cierre-noche" className="input" type="time" value={noche} onChange={(e) => setNoche(e.target.value)} />
+        </div>
+        {error && (
+          <p className="campo__error" role="alert">
+            {error}
+          </p>
+        )}
+        <Boton type="submit" cargando={guardando} disabled={igual}>
+          Guardar
+        </Boton>
+      </form>
+    </section>
+  );
+}
 
 export function Reglas() {
   const { hotelId } = usePerfil();
@@ -51,6 +109,8 @@ export function Reglas() {
                 </ul>
               </section>
             ))}
+
+            <CierresCaja key={`${JSON.stringify(h.reglas.cierres_caja ?? null)}`} reglas={h.reglas} guardar={guardar} hotelId={hotelId} />
 
             {campo && (
               <HojaCambio

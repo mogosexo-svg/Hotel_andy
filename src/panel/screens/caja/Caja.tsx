@@ -1,16 +1,17 @@
-import { useState, type ReactNode } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import '../../styles/caja.css';
 import '../../styles/insumos.css';
 import { usePerfil } from '../../data/sesion';
-import { cerrarCaja, pedirPermisoAvisos, permisoAvisos, type Cierre, type ResumenCaja, useCaja, useCuadre } from '../../data/caja';
+import { cargarReporteCaja, cargarReporteCierre, cerrarCaja, pedirPermisoAvisos, permisoAvisos, type Cierre, type ReporteVista, type ResumenCaja, useCaja, useCuadre } from '../../data/caja';
 import { CuadreDia } from '../insumos/Cuadre';
 import { dinero, fechaCorta, hoyEC } from '../../lib/format';
-import { Aviso, Boton, ErrorCarga, Hoja, Skeleton } from '../../ui/kit';
+import { Boton, ErrorCarga, Hoja, Skeleton } from '../../ui/kit';
 import { Icon } from '../../ui/Icon';
 import { useToast } from '../../ui/Toast';
 import { Salidas } from './Salidas';
+import { HojaReporte } from './Reporte';
 import { montoEditable } from '../comprobantes/logica';
-import { desdeTexto, enlaceWhatsApp, estadoDiferencia, nombreTurno, quienCerro, tituloTurno, trozosMensaje, type EstadoCaja } from './logica';
+import { desdeTexto, enlaceWhatsApp, estadoDiferencia, nombreTurno, quienCerro, textoSiguiente, tituloTurno, trozosMensaje, type EstadoCaja } from './logica';
 
 const CHIP: Record<EstadoCaja, { clase: string; icono: 'libre' | 'alerta' | 'mas' }> = {
   cuadra: { clase: 'e-libre', icono: 'libre' },
@@ -62,12 +63,100 @@ function AccionesMensaje({ mensaje }: { mensaje: string }) {
   );
 }
 
+type PedirReporte = (titulo: string, cargar: () => Promise<ReporteVista>) => void;
+
+/** Cifras del período abierto y sus movimientos (se ven antes y después del cierre). */
+function Entrada({ resumen, titulo, sub, onReporte }: { resumen: ResumenCaja; titulo: string; sub: string; onReporte: () => void }) {
+  return (
+    <article className="card caja-resumen">
+      <p className="caja-resumen__turno">{titulo}</p>
+      <p className="caja-resumen__desde">{sub}</p>
+      <dl className="caja-cifras">
+        <div>
+          <dt>Efectivo</dt>
+          <dd>{dinero(resumen.efectivo_centavos)}</dd>
+        </div>
+        <div>
+          <dt>Transferencias</dt>
+          <dd>{dinero(resumen.transferencia_centavos)}</dd>
+        </div>
+        <div className="caja-cifras__total">
+          <dt>Total</dt>
+          <dd>{dinero(resumen.total_centavos)}</dd>
+        </div>
+      </dl>
+      <details className="caja-movs">
+        <summary>
+          Ver movimientos ({resumen.movimientos.length})
+          <Icon name="siguiente" size="sm" />
+        </summary>
+        {resumen.movimientos.length === 0 ? (
+          <p className="caja-vacio">Todavía no ha entrado nada.</p>
+        ) : (
+          <ul>
+            {resumen.movimientos.map((m, i) => (
+              <li key={i}>
+                <span className="caja-movs__hora">{m.hora}</span>
+                <span className="caja-movs__txt">
+                  {m.concepto}
+                  <small>{m.medio === 'efectivo' ? 'Efectivo' : 'Transferencia'}</small>
+                </span>
+                <b>{dinero(m.monto_centavos)}</b>
+              </li>
+            ))}
+          </ul>
+        )}
+      </details>
+      <Boton variante="quiet" block icono="factura" onClick={onReporte}>
+        Ver reporte de ventas
+      </Boton>
+    </article>
+  );
+}
+
+function TarjetaSalidas({ resumen, onSalidas }: { resumen: ResumenCaja; onSalidas: () => void }) {
+  const [abierta, setAbierta] = useState(false);
+  const n = resumen.salidas_registradas ?? 0;
+  return (
+    <>
+      <article className="card caja-salidas">
+        <h2 className="caja-salidas__titulo">Lo que salió en este turno</h2>
+        <p className="caja-salidas__txt">{n === 0 ? 'Antes de cerrar, anota lo que se vendió y cuenta el inventario.' : `Anotaste ${n} ${n === 1 ? 'salida' : 'salidas'}.`}</p>
+        <Boton variante={n === 0 ? 'primary' : 'quiet'} block icono={n === 0 ? 'inventario' : 'mas'} onClick={() => setAbierta(true)}>
+          {n === 0 ? 'Ventas e inventario' : 'Anotar más'}
+        </Boton>
+      </article>
+      {abierta && <Salidas onCerrar={() => setAbierta(false)} onGuardado={onSalidas} />}
+    </>
+  );
+}
+
+/** Caja de la noche ya cerrada: lo que sigue entrando va al próximo cierre. */
+function Cerrada({ resumen, onSalidas, onReporte }: { resumen: ResumenCaja; onSalidas: () => void; onReporte: () => void }) {
+  return (
+    <>
+      <div className="caja-cerrada" role="status">
+        <span className="caja-cerrada__ico">
+          <Icon name="libre" />
+        </span>
+        <p>
+          <b>La caja de hoy quedó cerrada.</b> Puedes seguir anotando ventas e inventario.
+        </p>
+      </div>
+      <Entrada resumen={resumen} titulo="Lo que va entrando" sub={`${textoSiguiente(resumen.siguiente)}.`} onReporte={onReporte} />
+      <TarjetaSalidas resumen={resumen} onSalidas={onSalidas} />
+    </>
+  );
+}
+
 export function Caja() {
   const { hotelId } = usePerfil();
   const { resumen, cierres, cargando, error, recargar, refrescar } = useCaja();
   const [hecho, setHecho] = useState<Cierre | null>(null);
   const [abierto, setAbierto] = useState<Cierre | null>(null);
   const [detalle, setDetalle] = useState(false);
+  const [reporte, setReporte] = useState<{ titulo: string; cargar: () => Promise<ReporteVista> } | null>(null);
+  const pedirReporte = useCallback<PedirReporte>((titulo, cargar) => setReporte({ titulo, cargar }), []);
   const cuadre = useCuadre();
   const [permiso, setPermiso] = useState(permisoAvisos);
 
@@ -89,9 +178,9 @@ export function Caja() {
       </div>
     );
   else if (hecho)
-    cuerpo = <Exito cierre={hecho} onListo={() => setHecho(null)} />;
+    cuerpo = <Exito cierre={hecho} onListo={() => setHecho(null)} onReporte={() => pedirReporte('Reporte de ventas', () => cargarReporteCierre(hotelId, hecho.id))} />;
   else if (resumen.cerrado)
-    cuerpo = <Aviso icono="libre" titulo="Ya cerraste la caja de hoy" texto="Todo quedó guardado. El siguiente cierre empieza mañana." />;
+    cuerpo = <Cerrada resumen={resumen} onSalidas={refrescar} onReporte={() => pedirReporte('Reporte de ventas', () => cargarReporteCaja(hotelId))} />;
   else
     cuerpo = (
       <Contar
@@ -99,6 +188,7 @@ export function Caja() {
         resumen={resumen}
         hotelId={hotelId}
         onSalidas={refrescar}
+        onReporte={() => pedirReporte('Reporte de ventas', () => cargarReporteCaja(hotelId))}
         onCerrado={(c) => {
           setHecho(c);
           refrescar();
@@ -169,20 +259,23 @@ export function Caja() {
           <div className="caja-hoja">
             <Burbuja mensaje={abierto.mensaje} />
             <AccionesMensaje mensaje={abierto.mensaje} />
+            <Boton variante="quiet" block icono="factura" onClick={() => pedirReporte(`Ventas del cierre de ${nombreTurno(abierto.turno)}`, () => cargarReporteCierre(hotelId, abierto.id))}>
+              Ver reporte de ventas
+            </Boton>
           </div>
         </Hoja>
       )}
+
+      {reporte && <HojaReporte titulo={reporte.titulo} cargar={reporte.cargar} onCerrar={() => setReporte(null)} />}
     </section>
   );
 }
 
-function Contar({ resumen, hotelId, onCerrado, onSalidas }: { resumen: ResumenCaja; hotelId: string; onCerrado: (c: Cierre) => void; onSalidas: () => void }) {
+function Contar({ resumen, hotelId, onCerrado, onSalidas, onReporte }: { resumen: ResumenCaja; hotelId: string; onCerrado: (c: Cierre) => void; onSalidas: () => void; onReporte: () => void }) {
   const [texto, setTexto] = useState('');
   const [nota, setNota] = useState('');
   const [error, setError] = useState('');
   const [enviando, setEnviando] = useState(false);
-  const [salidas, setSalidas] = useState(false);
-  const nSalidas = resumen.salidas_registradas ?? 0;
   const contado = montoEditable(texto);
   const raro = texto.trim() !== '' && contado === null;
 
@@ -198,55 +291,8 @@ function Contar({ resumen, hotelId, onCerrado, onSalidas }: { resumen: ResumenCa
 
   return (
     <>
-      <article className="card caja-resumen">
-        <p className="caja-resumen__turno">{tituloTurno(resumen.turno, resumen.hora)}</p>
-        <p className="caja-resumen__desde">Cuenta lo que entró {desdeTexto(resumen.desde)}</p>
-        <dl className="caja-cifras">
-          <div>
-            <dt>Efectivo</dt>
-            <dd>{dinero(resumen.efectivo_centavos)}</dd>
-          </div>
-          <div>
-            <dt>Transferencias</dt>
-            <dd>{dinero(resumen.transferencia_centavos)}</dd>
-          </div>
-          <div className="caja-cifras__total">
-            <dt>Total</dt>
-            <dd>{dinero(resumen.total_centavos)}</dd>
-          </div>
-        </dl>
-        <details className="caja-movs">
-          <summary>
-            Ver movimientos ({resumen.movimientos.length})
-            <Icon name="siguiente" size="sm" />
-          </summary>
-          {resumen.movimientos.length === 0 ? (
-            <p className="caja-vacio">Todavía no ha entrado nada.</p>
-          ) : (
-            <ul>
-              {resumen.movimientos.map((m, i) => (
-                <li key={i}>
-                  <span className="caja-movs__hora">{m.hora}</span>
-                  <span className="caja-movs__txt">
-                    {m.concepto}
-                    <small>{m.medio === 'efectivo' ? 'Efectivo' : 'Transferencia'}</small>
-                  </span>
-                  <b>{dinero(m.monto_centavos)}</b>
-                </li>
-              ))}
-            </ul>
-          )}
-        </details>
-      </article>
-
-      <article className="card caja-salidas">
-        <h2 className="caja-salidas__titulo">Lo que salió en este turno</h2>
-        <p className="caja-salidas__txt">{nSalidas === 0 ? 'Antes de cerrar, anota lo que se vendió y cuenta el inventario.' : `Anotaste ${nSalidas} ${nSalidas === 1 ? 'salida' : 'salidas'}.`}</p>
-        <Boton variante={nSalidas === 0 ? 'primary' : 'quiet'} block icono={nSalidas === 0 ? 'inventario' : 'mas'} onClick={() => setSalidas(true)}>
-          {nSalidas === 0 ? 'Ventas e inventario' : 'Anotar más'}
-        </Boton>
-      </article>
-      {salidas && <Salidas onCerrar={() => setSalidas(false)} onGuardado={onSalidas} />}
+      <Entrada resumen={resumen} titulo={tituloTurno(resumen.turno, resumen.hora)} sub={`Cuenta lo que entró ${desdeTexto(resumen.desde)}`} onReporte={onReporte} />
+      <TarjetaSalidas resumen={resumen} onSalidas={onSalidas} />
 
       <form
         className="card caja-contar"
@@ -289,7 +335,7 @@ function Contar({ resumen, hotelId, onCerrado, onSalidas }: { resumen: ResumenCa
   );
 }
 
-function Exito({ cierre, onListo }: { cierre: Cierre; onListo: () => void }) {
+function Exito({ cierre, onListo, onReporte }: { cierre: Cierre; onListo: () => void; onReporte: () => void }) {
   return (
     <article className="card caja-exito" role="status">
       <span className="caja-exito__ico">
@@ -299,6 +345,9 @@ function Exito({ cierre, onListo }: { cierre: Cierre; onListo: () => void }) {
       <p className="caja-exito__sub">Este es el resumen. Mándalo por WhatsApp para que quede registrado.</p>
       <Burbuja mensaje={cierre.mensaje} />
       <AccionesMensaje mensaje={cierre.mensaje} />
+      <Boton variante="quiet" block icono="factura" onClick={onReporte}>
+        Ver reporte
+      </Boton>
       <Boton variante="ghost" block onClick={onListo}>
         Listo
       </Boton>

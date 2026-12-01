@@ -447,3 +447,12 @@ export function usePorCobrar() {
 
   return { lista, error, recargar: () => setIntento((n) => n + 1), refrescar: () => cargar().catch(() => undefined) };
 }
+
+/** Atajo desde otras pantallas: "abre Reservas en esta pestaña". */
+let pestanaPendiente: 'cobrar' | null = null;
+export const pedirPestanaReservas = (p: 'cobrar') => void (pestanaPendiente = p);
+export function tomarPestanaReservas(): 'cobrar' | null {
+  const p = pestanaPendiente;
+  pestanaPendiente = null;
+  return p;
+}
