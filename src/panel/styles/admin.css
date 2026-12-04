@@ -1,0 +1,231 @@
+/* Administración: el dinero (dueña y finanzas). Cifras grandes, frases simples. */
+.adm-fechas input {
+  width: 100%;
+  min-height: var(--touch);
+  padding: 0 var(--s-4);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+.adm-fechas__error {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  color: var(--ocupado);
+  font-weight: 650;
+}
+
+.adm-cab {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+.adm-cab__acc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+
+.adm-periodo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+.adm-chip {
+  min-height: var(--touch);
+  padding: 0 var(--s-4);
+  border: 1px solid var(--line-strong);
+  border-radius: 99px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 650;
+  transition:
+    background-color var(--d-1) var(--ease),
+    transform var(--d-1) var(--ease);
+}
+.adm-chip:active {
+  transform: scale(var(--press));
+}
+.adm-chip[aria-pressed='true'] {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: var(--on-brand);
+}
+.adm-fechas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-3);
+  max-width: 28rem;
+}
+.adm-fechas label {
+  display: grid;
+  gap: var(--s-1);
+  font-weight: 650;
+}
+.adm-fechas__error {
+  grid-column: 1 / -1;
+}
+.adm-rango {
+  margin-top: calc(var(--s-2) * -1);
+  color: var(--ink-2);
+}
+
+.adm-cifras {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-4);
+}
+.adm-cifra {
+  display: grid;
+  align-content: start;
+  gap: var(--s-2);
+  padding: var(--s-4) var(--s-5);
+}
+.adm-cifra h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  color: var(--ink-2);
+  font-size: var(--t-base);
+  font-weight: 650;
+}
+.adm-cifra__num {
+  font-size: var(--t-num);
+  font-variant-numeric: tabular-nums;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+}
+.adm-cifra__nota {
+  color: var(--ink-2);
+}
+.adm-cifra .btn {
+  justify-self: start;
+}
+.adm-medios {
+  display: grid;
+  gap: var(--s-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ink-2);
+}
+.adm-medios li {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+.adm-medios b {
+  margin-left: auto;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.adm-dos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-4);
+  align-items: start;
+}
+.adm-bloque {
+  display: grid;
+  gap: var(--s-4);
+  padding: var(--s-4) var(--s-5);
+}
+.adm-leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-4);
+  margin: 0 0 var(--s-2);
+  padding: 0;
+  list-style: none;
+  color: var(--ink-2);
+}
+.adm-leyenda li {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+.adm-leyenda i {
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 3px;
+}
+.adm-dif {
+  font-weight: 650;
+}
+.adm-dif--hay {
+  color: var(--ocupado);
+}
+
+@media (min-width: 700px) {
+  .adm-cifras {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1180px) {
+  .adm-cifras {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .adm-dos {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+}
+
+/* Tarjeta "Gastos del período" que lleva a la página Gastos */
+.adm-gastos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3) var(--s-5);
+  width: 100%;
+  padding: var(--s-4) var(--s-5);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.adm-gastos__ico {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+.adm-gastos__txt {
+  display: grid;
+  gap: 0.1rem;
+}
+.adm-gastos__txt small {
+  display: flex;
+  align-items: center;
+  gap: var(--s-1);
+  color: var(--ink-2);
+  font-size: var(--t-base);
+  font-weight: 650;
+}
+.adm-gastos__txt b {
+  font-size: var(--t-xl);
+  font-variant-numeric: tabular-nums;
+  font-weight: 750;
+  line-height: 1.1;
+}
+.adm-gastos--mal small,
+.adm-gastos--mal b {
+  color: var(--ocupado-tinta);
+}
+.adm-gastos__ver {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  margin-left: auto;
+  color: var(--brand);
+  font-weight: 700;
+}

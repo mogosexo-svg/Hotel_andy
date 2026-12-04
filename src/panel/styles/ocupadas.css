@@ -1,0 +1,268 @@
+/* Habitación ocupada: "Quién está", saldo y la lista Ocupadas. Solo tokens; estado = color + ícono + palabra. */
+.saldo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  padding: 0.2rem 0.65rem;
+  border-radius: var(--r-md);
+  font-size: var(--t-sm);
+  font-weight: 800;
+  white-space: nowrap;
+}
+.saldo--aldia {
+  background: var(--libre-tinte);
+  color: var(--libre-tinta);
+}
+.saldo--falta {
+  background: var(--ocupado-tinte);
+  color: var(--ocupado-tinta);
+}
+.saldo--sin_total {
+  background: var(--surface-2);
+  color: var(--ink-2);
+}
+
+.quien {
+  margin-top: var(--s-4);
+  padding: var(--s-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: linear-gradient(180deg, var(--brand-soft), var(--surface) 60%);
+}
+.quien__rotulo {
+  color: var(--ink-3);
+  font-size: var(--t-label);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.quien__nombre {
+  margin-top: var(--s-1);
+  font-size: var(--t-xl);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+.quien__sub {
+  color: var(--ink-2);
+}
+.quien__sub a {
+  color: var(--brand);
+  font-weight: 650;
+  text-underline-offset: 3px;
+}
+.quien__datos {
+  margin-top: var(--s-3);
+}
+.quien__datos > div:last-child {
+  border-bottom: 0;
+  align-items: center;
+}
+.quien__saldo dt {
+  color: var(--ink);
+  font-weight: 700;
+}
+.quien__acciones {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s-2);
+  margin-top: var(--s-3);
+}
+@media (max-width: 380px) {
+  .quien__acciones {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Lista Ocupadas */
+.ocu {
+  display: grid;
+  gap: var(--s-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ocu__fila {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s-3);
+  width: 100%;
+  min-height: 4.5rem;
+  padding: var(--s-2) var(--s-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+  color: var(--ink);
+  text-align: left;
+  transition: transform var(--d-1) var(--ease), box-shadow var(--d-2) var(--ease);
+}
+.ocu__fila:hover {
+  box-shadow: 0 0 0 1px var(--agua), var(--shadow-2);
+}
+.ocu__fila:active {
+  transform: scale(var(--press));
+}
+.ocu__num {
+  min-width: 3.25rem;
+  font-size: var(--t-xl);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.ocu__quien {
+  display: grid;
+  min-width: 0;
+}
+.ocu__quien strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ocu__quien small {
+  color: var(--ink-2);
+  font-size: var(--t-sm);
+}
+@media (max-width: 480px) {
+  .ocu__fila {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .ocu__fila .saldo {
+    grid-column: 2;
+    justify-self: start;
+  }
+}
+@media (min-width: 1024px) {
+  .ocu {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Botón "+" de acceso rápido */
+.fab {
+  position: fixed;
+  z-index: 35;
+  right: var(--s-4);
+  bottom: calc(var(--nav-h) + var(--s-3) * 2 + var(--s-3) + env(safe-area-inset-bottom));
+}
+.fab {
+  transition:
+    transform var(--d-2) var(--ease),
+    opacity var(--d-2) var(--ease);
+}
+.fab--oculto {
+  transition:
+    transform var(--d-2) var(--ease),
+    opacity var(--d-2) var(--ease),
+    visibility 0s var(--d-2);
+  transform: translateY(calc(100% + 7rem));
+  opacity: 0;
+  visibility: hidden;
+}
+.fab__btn {
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border: 0;
+  border-radius: 50%;
+  background: linear-gradient(160deg, #2b86c8, #165f9c);
+  color: var(--on-brand);
+  box-shadow: 0 10px 24px rgb(26 111 176 / 0.4), inset 0 1px 0 rgb(255 255 255 / 0.3);
+  transition: transform var(--d-2) var(--ease);
+}
+.fab__btn:active {
+  transform: scale(var(--press));
+}
+.fab__btn .ico {
+  transition: transform var(--d-2) var(--ease);
+}
+.fab__btn[aria-expanded='true'] .ico {
+  transform: rotate(45deg);
+}
+.fab__menu {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + var(--s-3));
+  display: grid;
+  gap: var(--s-1);
+  width: min(19rem, calc(100vw - var(--s-4) * 2));
+  margin: 0;
+  padding: var(--s-2);
+  border: 1px solid var(--glass-linea);
+  border-radius: var(--r-lg);
+  background: var(--glass-fuerte);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--shadow-2);
+  list-style: none;
+  transform-origin: bottom right;
+  animation: entra var(--d-2) var(--ease);
+}
+.fab__item {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  width: 100%;
+  min-height: 3.25rem;
+  padding: 0 var(--s-3);
+  border: 0;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--ink);
+  font-weight: 650;
+  text-align: left;
+  transition: background-color var(--d-1) var(--ease);
+}
+.fab__item:hover,
+.fab__item:focus-visible {
+  background: var(--brand-soft);
+}
+.fab__item .ico {
+  color: var(--brand);
+}
+@media (min-width: 1024px) {
+  .fab {
+    right: var(--s-6);
+    bottom: var(--s-6);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fab {
+    transition: none;
+  }
+  .fab__menu {
+    animation: none;
+  }
+  .fab__btn,
+  .fab__btn .ico,
+  .ocu__fila {
+    transition: none;
+  }
+}
+
+/* Con el botón "+" flotando, el final de cada pantalla deja aire para que no tape nada */
+@media (max-width: 1023px) {
+  .shell:not(.shell--solo) .contenido {
+    padding-bottom: calc(var(--s-7) + 4rem);
+  }
+}
+.quien__acciones .btn {
+  padding: 0 var(--s-3);
+  white-space: nowrap;
+}
+
+/* Inicio: los gráficos largos quedan detrás de un botón */
+.b-masnum {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: center;
+}
+
+/* "Habitaciones" es la etiqueta más larga de la barra del celular: letra un poco más apretada para que no pise a la vecina */
+@media (max-width: 480px) {
+  .riel__item {
+    font-size: 0.8125rem;
+    letter-spacing: -0.035em;
+  }
+}

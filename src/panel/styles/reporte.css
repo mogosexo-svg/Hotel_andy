@@ -1,0 +1,373 @@
+/* Reporte de ventas: tabla de papel en pantalla, tarjetas en móvil e impresión A4 en blanco y negro. */
+.hoja:has(.rep) {
+  max-width: min(64rem, 100%);
+}
+.rep-acciones {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: var(--s-3);
+}
+.rep {
+  display: grid;
+  gap: var(--s-4);
+  min-width: 0;
+}
+.rep-cab {
+  display: grid;
+  gap: var(--s-1);
+  color: var(--ink-2);
+}
+.rep-cab b {
+  color: var(--ink);
+}
+.rep-cab__hotel {
+  font-weight: 700;
+  color: var(--ink);
+}
+.rep-nada {
+  padding: var(--s-5) 0;
+  color: var(--ink-2);
+  text-align: center;
+}
+
+/* Tabla */
+.rep-caja {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+.rep-tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--t-sm);
+  font-variant-numeric: tabular-nums;
+}
+.rep-tabla th,
+.rep-tabla td {
+  padding: var(--s-2) var(--s-3);
+  text-align: left;
+  vertical-align: top;
+  font-weight: 400;
+}
+.rep-tabla thead th {
+  background: var(--surface-2);
+  color: var(--ink-2);
+  font-size: var(--t-label);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  border-bottom: 1px solid var(--line-strong);
+}
+.rep-tabla .rep-num {
+  text-align: right;
+  white-space: nowrap;
+}
+.rep-grupo th {
+  padding-top: var(--s-4);
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-size: var(--t-base);
+  font-weight: 700;
+}
+.rep-fila > * {
+  border-top: 1px solid var(--line);
+}
+.rep-cliente {
+  font-weight: 650 !important;
+}
+.rep-cliente small {
+  display: block;
+  color: var(--ink-2);
+  font-size: var(--t-sm);
+  font-weight: 400;
+}
+.rep-fuerte {
+  font-weight: 700 !important;
+}
+.rep-debe {
+  color: var(--ocupado-tinta);
+  font-weight: 700 !important;
+}
+.rep-vacia td {
+  color: var(--ink-3);
+  font-style: italic;
+}
+.rep-sub > * {
+  border-top: 1px solid var(--line-strong);
+  font-weight: 700 !important;
+}
+.rep-total > * {
+  padding-block: var(--s-4) !important;
+  background: var(--ink);
+  color: #fff;
+  font-size: var(--t-lg);
+  font-weight: 700 !important;
+}
+
+/* Lo nuevo: por cobrar, comparación, mezcla de pagos */
+.rep-nota {
+  color: var(--ink-3);
+  font-size: var(--t-sm);
+}
+.rep-extras {
+  display: grid;
+  gap: var(--s-3);
+}
+.rep-extra p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+}
+.rep-enlace {
+  color: var(--brand);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.rep-medios {
+  display: grid;
+  gap: var(--s-2);
+}
+.rep-barra {
+  display: flex;
+  gap: 3px;
+  height: 0.75rem;
+  border-radius: 99px;
+  overflow: hidden;
+  transform-origin: left;
+  animation: rep-barra var(--d-3) var(--ease) backwards;
+}
+.rep-barra span {
+  flex-basis: 0;
+  min-width: 4px;
+}
+.rep-barra__ef {
+  background: var(--serie-1);
+}
+.rep-barra__tr {
+  background: var(--serie-2);
+}
+.rep-barra__ta {
+  background: var(--serie-3);
+}
+.rep-leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ink-2);
+  font-size: var(--t-sm);
+}
+.rep-leyenda i {
+  display: inline-block;
+  width: 0.7rem;
+  height: 0.7rem;
+  margin-right: var(--s-1);
+  border-radius: 3px;
+}
+@keyframes rep-barra {
+  from {
+    transform: scaleX(0.2);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rep-barra {
+    animation: none;
+  }
+}
+
+/* Móvil: cada fila es una tarjeta */
+@media screen and (max-width: 640px) {
+  .rep-caja {
+    overflow: visible;
+    border: 0;
+  }
+  .rep-tabla,
+  .rep-tabla tbody,
+  .rep-tabla tfoot,
+  .rep-tabla tr,
+  .rep-tabla th,
+  .rep-tabla td {
+    display: block;
+  }
+  .rep-tabla thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .rep-tabla tbody,
+  .rep-tabla tfoot {
+    display: grid;
+    gap: var(--s-2);
+    margin-bottom: var(--s-4);
+  }
+  .rep-tabla .rep-num {
+    text-align: left;
+  }
+  .rep-grupo th {
+    padding: var(--s-2) var(--s-3);
+    border-radius: var(--r-sm);
+  }
+  .rep-fila,
+  .rep-sub,
+  .rep-total {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--s-2) var(--s-3);
+    padding: var(--s-3);
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+  }
+  .rep-total {
+    background: var(--ink);
+    border-color: var(--ink);
+  }
+  .rep-fila > *,
+  .rep-sub > *,
+  .rep-total > * {
+    padding: 0 !important;
+    border: 0 !important;
+  }
+  .rep-total > * {
+    background: none;
+    font-size: var(--t-base);
+  }
+  .rep-total th {
+    font-size: var(--t-lg);
+  }
+  .rep-fila .rep-cliente,
+  .rep-sub th,
+  .rep-total th {
+    grid-column: 1 / -1;
+    order: -1;
+  }
+  .rep-fila td[data-l]::before,
+  .rep-sub td[data-l]::before,
+  .rep-total td[data-l]::before {
+    content: attr(data-l);
+    display: block;
+    color: var(--ink-3);
+    font-size: var(--t-label);
+    font-weight: 600;
+  }
+  .rep-total td[data-l]::before {
+    color: rgb(255 255 255 / 0.75);
+  }
+  .rep-relleno {
+    display: none !important;
+  }
+  .rep-vacia td {
+    padding: var(--s-2) var(--s-3);
+  }
+}
+
+/* Impresión: solo el reporte, A4 vertical, blanco y negro */
+.rep-print {
+  display: none;
+}
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 14mm;
+  }
+  body > *:not(.rep-print) {
+    display: none !important;
+  }
+  html,
+  body {
+    background: #fff !important;
+    overflow: visible !important;
+    height: auto !important;
+  }
+  .rep-print {
+    display: block;
+    color: #000;
+    font-family: var(--font);
+    font-size: 10pt;
+    line-height: 1.35;
+  }
+  .rep-print .rep {
+    gap: 4mm;
+  }
+  .rep-print h1 {
+    font-size: 18pt;
+    font-weight: 700;
+  }
+  .rep-print .rep-cab,
+  .rep-print .rep-cab__hotel,
+  .rep-print .rep-cab b,
+  .rep-print .rep-nota {
+    color: #000;
+  }
+  .rep-print .rep-caja {
+    overflow: visible;
+    border: 1px solid #000;
+    border-radius: 0;
+  }
+  .rep-print .rep-tabla {
+    font-size: 9pt;
+  }
+  .rep-print .rep-tabla th,
+  .rep-print .rep-tabla td {
+    padding: 1.5mm 2mm;
+    background: none !important;
+    color: #000 !important;
+  }
+  .rep-print .rep-tabla thead th {
+    font-size: 8pt;
+    border-bottom: 1.5px solid #000;
+  }
+  .rep-print .rep-grupo th {
+    padding-top: 3mm;
+    font-size: 10pt;
+    border-bottom: 1px solid #000;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .rep-print .rep-fila > * {
+    border-top: 0.5px solid #888;
+  }
+  .rep-print p,
+  .rep-print h1 {
+    margin: 0;
+  }
+  .rep-print .rep-cab {
+    gap: 1mm;
+  }
+  .rep-print .rep-cliente small,
+  .rep-print .rep-nota {
+    color: #333;
+    font-size: 8pt;
+  }
+  .rep-print .rep-extra p {
+    font-size: 10pt;
+  }
+  .rep-print .rep-debe {
+    text-decoration: underline;
+  }
+  .rep-print .rep-sub > * {
+    border-top: 1px solid #000;
+  }
+  .rep-print .rep-total > * {
+    padding-block: 2.5mm !important;
+    border-top: 2px solid #000;
+    font-size: 12pt;
+  }
+  .rep-print tr {
+    break-inside: avoid;
+  }
+  .rep-print .rep-extra .ico {
+    display: none;
+  }
+  .rep-pie {
+    margin-top: 6mm;
+    padding-top: 2mm;
+    border-top: 0.5px solid #000;
+    font-size: 8pt;
+  }
+}

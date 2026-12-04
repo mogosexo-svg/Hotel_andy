@@ -1,0 +1,254 @@
+/* Cuenta del huésped: una factura simple en pantalla y en papel (A4, blanco y negro). */
+.hoja:has(.cta) {
+  max-width: min(44rem, 100%);
+}
+.cta {
+  display: grid;
+  gap: var(--s-4);
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+.cta-cab {
+  display: grid;
+  gap: var(--s-2);
+}
+.cta-hotel {
+  font-weight: 700;
+}
+.cta-quien {
+  font-family: var(--font-display);
+  font-size: var(--t-xl);
+  line-height: 1.1;
+}
+.cta-datos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  gap: var(--s-2) var(--s-4);
+  margin: 0;
+}
+.cta-datos dt {
+  color: var(--ink-3);
+  font-size: var(--t-label);
+}
+.cta-datos dd {
+  margin: 0;
+  font-size: var(--t-sm);
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+
+.cta-tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--t-sm);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+.cta-tabla th,
+.cta-tabla td {
+  padding: var(--s-3) var(--s-2);
+  text-align: left;
+  vertical-align: top;
+  font-weight: 400;
+}
+.cta-tabla th:first-child,
+.cta-tabla td:first-child {
+  padding-left: var(--s-3);
+}
+.cta-tabla th:last-child,
+.cta-tabla td:last-child {
+  padding-right: var(--s-3);
+}
+.cta-tabla thead th {
+  background: var(--surface-2);
+  color: var(--ink-2);
+  font-size: var(--t-label);
+  font-weight: 700;
+  border-bottom: 1px solid var(--line-strong);
+}
+.cta-tabla tbody tr + tr > * {
+  border-top: 1px solid var(--line);
+}
+.cta-tabla .cta-num {
+  text-align: right;
+  white-space: nowrap;
+}
+.cta-fuerte {
+  font-weight: 700;
+}
+.cta-concepto {
+  display: grid;
+  gap: var(--s-2);
+  justify-items: start;
+  font-weight: 600;
+}
+.cta-tabla tbody th {
+  font-weight: 600;
+}
+.cta-marca {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+}
+.cta-marca:empty {
+  display: none;
+}
+.cta-quitar {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  min-height: 2.75rem;
+  padding: 0 var(--s-2);
+  border: 0;
+  border-radius: var(--r-sm, 8px);
+  background: none;
+  color: var(--ocupado-tinta);
+  font: inherit;
+  font-size: var(--t-label);
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 150ms var(--ease, ease);
+}
+.cta-quitar:hover {
+  background: var(--ocupado-tinte);
+}
+
+.cta-totales {
+  display: grid;
+  gap: var(--s-2);
+  margin: 0;
+  margin-left: auto;
+  width: min(100%, 18rem);
+}
+.cta-totales div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s-4);
+}
+.cta-totales dt {
+  color: var(--ink-2);
+}
+.cta-totales dd {
+  margin: 0;
+  font-weight: 600;
+}
+.cta-totales__total {
+  padding-top: var(--s-2);
+  border-top: 1px solid var(--line-strong);
+  font-weight: 700;
+}
+.cta-totales__total dt {
+  color: var(--ink);
+}
+.cta-falta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-4);
+  margin: 0;
+  padding: var(--s-3) var(--s-4);
+  border-radius: var(--r-md);
+  background: var(--por-limpiar-tinte);
+  color: var(--por-limpiar-tinta);
+  font-weight: 700;
+}
+.cta-falta span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  font-size: var(--t-lg);
+}
+.cta-falta b {
+  font-size: var(--t-num);
+  line-height: 1;
+}
+.cta-falta--ok {
+  background: var(--libre-tinte);
+  color: var(--libre-tinta);
+}
+
+/* Impresión: solo la cuenta, A4 vertical, blanco y negro (el resto lo oculta reporte.css) */
+@media print {
+  .cta-print .cta {
+    gap: 5mm;
+  }
+  .cta-print h1,
+  .cta-print p {
+    margin: 0;
+  }
+  .cta-print h1 {
+    font-size: 18pt;
+    font-weight: 700;
+  }
+  .cta-print .cta-quien {
+    font-family: var(--font);
+    font-size: 14pt;
+    font-weight: 700;
+  }
+  .cta-print .cta-datos dt {
+    color: #333;
+    font-size: 8pt;
+  }
+  .cta-print .cta-datos dd {
+    font-size: 10pt;
+  }
+  .cta-print .cta-tabla {
+    border: 1px solid #000;
+    border-radius: 0;
+    font-size: 10pt;
+  }
+  .cta-print .cta-tabla th,
+  .cta-print .cta-tabla td {
+    padding: 1.5mm 2mm;
+    background: none !important;
+    color: #000 !important;
+  }
+  .cta-print .cta-tabla thead th {
+    border-bottom: 1.5px solid #000;
+    font-size: 8pt;
+  }
+  .cta-print .cta-tabla tbody tr + tr > * {
+    border-top: 0.5px solid #888;
+  }
+  .cta-print .chip {
+    padding: 0;
+    border: 0;
+    background: none !important;
+    color: #000 !important;
+    font-size: 8pt;
+    font-weight: 400;
+  }
+  .cta-print .chip .ico {
+    display: none;
+  }
+  .cta-print .cta-totales dt,
+  .cta-print .cta-totales dd,
+  .cta-print .cta-totales__total dt {
+    color: #000;
+  }
+  .cta-print .cta-falta {
+    padding: 2mm 0 0;
+    border-top: 2px solid #000;
+    border-radius: 0;
+    background: none;
+    color: #000;
+  }
+  .cta-print .cta-falta span {
+    font-size: 12pt;
+  }
+  .cta-print .cta-falta b {
+    font-size: 22pt;
+  }
+  .cta-print .cta-falta .ico {
+    display: none;
+  }
+  .cta-print tr {
+    break-inside: avoid;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cta-quitar {
+    transition: none;
+  }
+}
