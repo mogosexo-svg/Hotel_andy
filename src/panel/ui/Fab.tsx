@@ -9,6 +9,20 @@ export function Fab({ acciones, onElegir }: { acciones: typeof ACCIONES_FAB; onE
   const caja = useRef<HTMLDivElement>(null);
   const boton = useRef<HTMLButtonElement>(null);
   const menuId = useId();
+  // Al bajar por la pantalla se esconde (no tapa lo que lees); al subir o llegar al final vuelve.
+  const [oculto, setOculto] = useState(false);
+  useEffect(() => {
+    let y = window.scrollY;
+    const alMover = () => {
+      const n = window.scrollY;
+      if (Math.abs(n - y) < 8) return;
+      const alFinal = n + window.innerHeight >= document.documentElement.scrollHeight - 8;
+      setOculto(n > y && n > 40 && !alFinal);
+      y = n;
+    };
+    window.addEventListener('scroll', alMover, { passive: true });
+    return () => window.removeEventListener('scroll', alMover);
+  }, []);
 
   useEffect(() => {
     if (!abierto) return;
@@ -37,7 +51,7 @@ export function Fab({ acciones, onElegir }: { acciones: typeof ACCIONES_FAB; onE
 
   if (acciones.length === 0) return null;
   return (
-    <div className="fab" ref={caja}>
+    <div className={`fab ${oculto && !abierto ? 'fab--oculto' : ''}`} ref={caja}>
       {abierto && (
         <ul className="fab__menu" id={menuId} aria-label="Acciones rápidas">
           {acciones.map((a) => (

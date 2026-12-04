@@ -47,6 +47,7 @@ const P = {
   tendencia: 'M3 17l6-6 4 4 8-8M15 7h6v6',
   tarjeta: 'M3 6h18v12H3zM3 10h18M7 14.5h4',
   transferencia: 'M4 9h15l-4-4M20 15H5l4 4',
+  candado: 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3M12 14.5v2',
   ayuda:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01',
   // Categorías de insumos (claves guardadas en `categorias.icono`)
   bano: 'M3 12h18v3a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4zM6 12V6a2 2 0 0 1 4 0M7 19l-1 2M17 19l1 2',

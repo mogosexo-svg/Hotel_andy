@@ -25,6 +25,7 @@ import { Inventario } from './screens/Inventario';
 import { Config } from './screens/config/Config';
 import { Comprobantes } from './screens/comprobantes/Comprobantes';
 import { Caja } from './screens/caja/Caja';
+import { Admin } from './screens/admin/Admin';
 import { useComprobantes } from './data/comprobantes';
 import { useAlertaCaja } from './data/caja';
 import { paginaDeHash, paginasDe, type Pagina } from './nav';
@@ -152,6 +153,12 @@ function Shell() {
     },
     [perfil.rol, paginas, abrirCuarto, ir],
   );
+
+  // Una dirección que este rol no puede abrir (por ejemplo #/admin en recepción) se corrige en la barra.
+  useEffect(() => {
+    const h = window.location.hash;
+    if (h && h !== `#/${pagina}`) window.history.replaceState(null, '', `#/${pagina}`);
+  }, [pagina]);
 
   useEffect(() => {
     const onHash = () => mover(paginaDeHash(window.location.hash, perfil.rol));
@@ -329,7 +336,8 @@ function Shell() {
         {pagina === 'cuartos' && <Mapa key={remonta} />}
         {pagina === 'reservas' && <Reservas key={remonta} />}
         {pagina === 'comprobantes' && <Comprobantes datos={comprobantes} />}
-        {pagina === 'caja' && <Caja />}
+        {pagina === 'caja' && <Caja ir={ir} />}
+        {pagina === 'admin' && <Admin ir={ir} />}
         {pagina === 'limpieza' && <Limpieza />}
         {pagina === 'inventario' && <Inventario key={remonta} />}
         {pagina === 'config' && <Config />}

@@ -703,3 +703,11 @@
     opacity: 0;
   }
 }
+
+/* Riel de escritorio: "Administración" y "Habitaciones" caben enteras en el ancho del riel */
+@media (min-width: 1024px) {
+  .riel__item {
+    font-size: 0.8125rem;
+    letter-spacing: -0.02em;
+  }
+}

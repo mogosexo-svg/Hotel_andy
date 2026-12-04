@@ -3,37 +3,20 @@ import { Ayuda, Para } from '../../ui/Ayuda';
 import '../../styles/caja.css';
 import '../../styles/insumos.css';
 import { usePerfil } from '../../data/sesion';
-import { cargarReporteCaja, cargarReporteCierre, cerrarCaja, pedirPermisoAvisos, permisoAvisos, type Cierre, type ReporteVista, type ResumenCaja, useCaja, useCuadre } from '../../data/caja';
-import { CuadreDia } from '../insumos/Cuadre';
+import { cargarReporteCaja, cargarReporteCierre, cerrarCaja, pedirPermisoAvisos, permisoAvisos, type Cierre, type ReporteVista, type ResumenCaja, useCaja } from '../../data/caja';
 import { dinero, fechaCorta, hoyEC } from '../../lib/format';
 import { Boton, ErrorCarga, Hoja, Skeleton } from '../../ui/kit';
 import { Icon } from '../../ui/Icon';
 import { useToast } from '../../ui/Toast';
+import type { Pagina } from '../../nav';
 import { Salidas } from './Salidas';
 import { Asistente } from '../../ui/Asistente';
 import { Exito } from '../../ui/Exito';
 import { esUltimoPaso, pasoAnterior, siguientePaso } from '../../lib/pasos';
 import { HojaReporte } from './Reporte';
+import { ChipDif } from './ChipDif';
 import { montoEditable } from '../comprobantes/logica';
-import { desdeTexto, enlaceWhatsApp, estadoDiferencia, nombreTurno, quienCerro, textoSiguiente, tituloTurno, trozosMensaje, type EstadoCaja } from './logica';
-
-const CHIP: Record<EstadoCaja, { clase: string; icono: 'libre' | 'alerta' | 'mas' }> = {
-  cuadra: { clase: 'e-libre', icono: 'libre' },
-  faltan: { clase: 'e-ocupado', icono: 'alerta' },
-  sobran: { clase: 'e-limpiando', icono: 'mas' },
-};
-
-/** Cuadra / Faltan / Sobran: siempre color + ícono + palabra. */
-function ChipDif({ dif, grande }: { dif: number; grande?: boolean }) {
-  const e = estadoDiferencia(dif);
-  const c = CHIP[e.estado];
-  return (
-    <span className={`chip ${c.clase} ${grande ? 'caja-dif' : ''}`}>
-      <Icon name={c.icono} />
-      {e.texto}
-    </span>
-  );
-}
+import { desdeTexto, enlaceWhatsApp, nombreTurno, quienCerro, textoSiguiente, tituloTurno, trozosMensaje } from './logica';
 
 function Burbuja({ mensaje }: { mensaje: string }) {
   return (
@@ -157,15 +140,13 @@ function Cerrada({ resumen, onSalidas, onReporte }: { resumen: ResumenCaja; onSa
   );
 }
 
-export function Caja() {
+export function Caja({ ir }: { ir: (p: Pagina) => void }) {
   const { hotelId, rol } = usePerfil();
   const { resumen, cierres, cargando, error, recargar, refrescar } = useCaja();
   const [hecho, setHecho] = useState<Cierre | null>(null);
   const [abierto, setAbierto] = useState<Cierre | null>(null);
-  const [detalle, setDetalle] = useState(false);
   const [reporte, setReporte] = useState<{ titulo: string; cargar: () => Promise<ReporteVista> } | null>(null);
   const pedirReporte = useCallback<PedirReporte>((titulo, cargar) => setReporte({ titulo, cargar }), []);
-  const cuadre = useCuadre();
   const [permiso, setPermiso] = useState(permisoAvisos);
 
   const sub = hecho
@@ -235,7 +216,7 @@ export function Caja() {
               <p className="caja-vacio">Cuando cierres la caja, el resumen queda guardado aquí.</p>
             ) : (
               <ul className="caja-hist">
-                {cierres.map((c) => (
+                {cierres.slice(0, 3).map((c) => (
                   <li key={c.id}>
                     <button type="button" className="card caja-fila" onClick={() => setAbierto(c)}>
                       <span className="caja-fila__quien">
@@ -255,18 +236,12 @@ export function Caja() {
                 ))}
               </ul>
             )}
-            <Boton variante="quiet" block icono="inventario" onClick={() => setDetalle(true)}>
-              Ver ventas y ganancia del día
+            <Boton variante="quiet" block icono="candado" onClick={() => ir('admin')}>
+              Ver todo en Administración
             </Boton>
           </aside>
         )}
       </div>
-
-      {detalle && (
-        <Hoja titulo="Ventas del día" onCerrar={() => setDetalle(false)}>
-          <CuadreDia cuadre={cuadre} />
-        </Hoja>
-      )}
 
       {abierto && (
         <Hoja titulo={`Cierre de ${nombreTurno(abierto.turno)} · ${fechaCorta(abierto.fecha)}`} onCerrar={() => setAbierto(null)}>

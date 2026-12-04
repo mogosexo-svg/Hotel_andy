@@ -145,6 +145,20 @@
   right: var(--s-4);
   bottom: calc(var(--nav-h) + var(--s-3) * 2 + var(--s-3) + env(safe-area-inset-bottom));
 }
+.fab {
+  transition:
+    transform var(--d-2) var(--ease),
+    opacity var(--d-2) var(--ease);
+}
+.fab--oculto {
+  transition:
+    transform var(--d-2) var(--ease),
+    opacity var(--d-2) var(--ease),
+    visibility 0s var(--d-2);
+  transform: translateY(calc(100% + 7rem));
+  opacity: 0;
+  visibility: hidden;
+}
 .fab__btn {
   display: grid;
   place-items: center;
@@ -214,6 +228,9 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .fab {
+    transition: none;
+  }
   .fab__menu {
     animation: none;
   }

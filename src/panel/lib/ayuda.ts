@@ -49,6 +49,14 @@ export const AYUDA: Record<Pagina, { para: string; pasos: PasoAyuda[] }> = {
       { texto: 'Elige a qué reserva pertenece y toca "Aceptar". Si no es válido, toca "Rechazar".', icono: 'check' },
     ],
   },
+  admin: {
+    para: 'Aquí ves el dinero del hotel: lo que entró, lo que falta cobrar y los cierres de caja. Es solo para ti.',
+    pasos: [
+      { texto: 'Escribe tu contraseña otra vez para abrir. Se cierra sola si no tocas nada por 10 minutos.', icono: 'candado' },
+      { texto: 'Elige el período: hoy, esta semana, este mes o unas fechas que tú escojas.', icono: 'calendario' },
+      { texto: 'Toca un cierre de caja para ver su reporte completo e imprimirlo.', icono: 'factura' },
+    ],
+  },
   inventario: {
     para: 'Aquí ves lo que hay en bodega, vendes bebidas y cargas lo que compraste.',
     pasos: [
