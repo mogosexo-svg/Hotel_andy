@@ -89,12 +89,12 @@ select is(split_part(:'c1'::jsonb ->> 'mensaje', e'\n', 5), 'Habitaciones: 1 ocu
   || (select count(*) from habitaciones where hotel_id = :'h' and activa) || ' · 1 llegada pendiente hoy', 'ocupadas y llegadas pendientes');
 select is(split_part(:'c1'::jsonb ->> 'mensaje', e'\n', 6), 'Cerró: Recepción', 'quién cerró');
 select is(split_part(:'c1'::jsonb ->> 'mensaje', e'\n', 7), 'Nota: Faltó cambio', 'la nota al final, limpia');
-select is((select mensaje from cierres_caja where id = (:'c1'::jsonb ->> 'id')::uuid), :'c1'::jsonb ->> 'mensaje', 'el mensaje queda guardado');
 prepare dos_veces as select cerrar_caja(:'h', 'tarde', 0, null);
 select throws_ok('dos_veces', 'P0001', 'El cierre de la tarde ya se hizo hoy', 'no se cierra dos veces el mismo turno');
 prepare sin_contado as select cerrar_caja(:'h', 'noche', null, null);
 select throws_ok('sin_contado', 'P0001', 'Escribe cuánto efectivo hay contado en la caja', 'el contado es obligatorio');
 select tests.salir();
+select is((select mensaje from cierres_caja where id = (:'c1'::jsonb ->> 'id')::uuid), :'c1'::jsonb ->> 'mensaje', 'el mensaje queda guardado (recepción no lee el historial: lo mira la base)');
 select is((select array_agg(caja_turno) from alertas where hotel_id = :'h' and tipo = 'cierre_caja' and resuelta_en is null),
   array['noche'], 'cerrar la tarde resuelve su alerta; la de la noche sigue');
 select privado.avisar_cierres_caja((privado.hoy() + time '22:10') at time zone 'America/Guayaquil');

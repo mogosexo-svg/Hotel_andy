@@ -11,6 +11,8 @@ select id as agua from productos where hotel_id = :'h' and clave = 'agua' \gset
 update productos set precio_compra_centavos = 300 where id = :'toallas';
 update productos set precio_venta_centavos = 100, precio_compra_centavos = 50 where id = :'agua';
 select tests.crear_usuario('recepcion@test') as u_rec \gset
+select tests.crear_usuario('duena@test') as u_duena \gset
+insert into usuarios_hotel (hotel_id, user_id, rol, nombre) select id, :'u_duena', 'duena', 'Dueña' from hoteles where slug = 'hotel-andy';
 select tests.crear_usuario('limpieza@test') as u_lim \gset
 select tests.crear_usuario('duena-b@test') as u_b \gset
 insert into usuarios_hotel (hotel_id, user_id, rol, nombre) values
@@ -61,9 +63,11 @@ select ok(:'cta'::jsonb -> 'items' @> '[{"tipo": "consumo", "concepto": "Agua", 
 select is(jsonb_build_object('subtotal', :'cta'::jsonb -> 'subtotal', 'iva', :'cta'::jsonb -> 'iva', 'total_cuenta', :'cta'::jsonb -> 'total_cuenta'),
   '{"subtotal": 23130, "iva": 470, "total_cuenta": 23600}'::jsonb, 'desglose como el reporte: 20000 + 1304 + 1739 + 87, IVA 196 + 261 + 13');
 select is(reporte_caja(:'h') -> 'por_cobrar', '{"centavos": 18600, "reservas": 1}'::jsonb, 'el cargo entra al por cobrar');
+select tests.como('duena@test');  -- el cuadre es solo de la dueña
 select ok(cuadre_dia(:'h') -> 'por_producto' @> '[{"producto": "Excedente", "categoria": "Cargos", "total_centavos": 1500, "margen_centavos": 1500},
   {"producto": "Toalla extraviada", "categoria": "Cargos", "total_centavos": 2000, "margen_centavos": 1400}]', 'cuadre: categoría Cargos; el libre sin costo');
 select is((cuadre_dia(:'h') ->> 'sin_costo')::int, 0, 'el cargo libre no cuenta como "sin costo"');
+select tests.como('recepcion@test');
 
 -- ── Anular ──────────────────────────────────────────────────────────────────
 select anular_consumo(:'toalla', 'era del 202');

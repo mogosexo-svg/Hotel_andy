@@ -1710,6 +1710,10 @@ export type Database = {
       };
       reporte_caja: { Args: { p_hotel: string }; Returns: Json };
       reporte_cierre: { Args: { p_cierre: string }; Returns: Json };
+      resumen_admin: {
+        Args: { p_desde: string; p_hasta: string; p_hotel: string };
+        Returns: Json;
+      };
       resumen_caja: { Args: { p_hotel: string }; Returns: Json };
       resumen_inicio: { Args: { p_hotel: string }; Returns: Json };
     };

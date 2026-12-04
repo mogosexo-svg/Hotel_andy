@@ -8,6 +8,8 @@ select id as agua from productos where hotel_id = :'h' and clave = 'agua' \gset
 select id as bebidas from categorias where hotel_id = :'h' and clave = 'bebidas' \gset
 select id as r202 from habitaciones where hotel_id = :'h' and numero = '202' \gset
 select tests.crear_usuario('recepcion@test') as u_rec \gset
+select tests.crear_usuario('duena@test') as u_duena \gset
+insert into usuarios_hotel (hotel_id, user_id, rol, nombre) select id, :'u_duena', 'duena', 'Dueña' from hoteles where slug = 'hotel-andy';
 select tests.crear_usuario('limpieza@test') as u_lim \gset
 insert into usuarios_hotel (hotel_id, user_id, rol, nombre) values
   (:'h', :'u_rec', 'recepcion', 'Recepción'), (:'h', :'u_lim', 'limpieza', 'Camarera');
@@ -44,7 +46,7 @@ select is((check_out(:'res', 'transferencia') ->> 'consumos_pendientes_centavos'
 select tests.salir();
 select is((select count(*)::int from consumos where reserva_id = :'res' and medio is null), 0, 'al cobrar en el check-out quedan pagados');
 
-select tests.como('recepcion@test');
+select tests.como('duena@test');  -- el cuadre es solo de la dueña
 select cuadre_dia(:'h') as cuadre \gset
 select tests.salir();
 select is((:'cuadre'::jsonb ->> 'total_centavos')::int, (select sum(total_centavos)::int from consumos where hotel_id = :'h'),

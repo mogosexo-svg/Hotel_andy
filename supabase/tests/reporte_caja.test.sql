@@ -116,6 +116,7 @@ select is((:'r'::jsonb ->> 'fecha')::date, date :'hoy', 'de hoy');
 select cerrar_caja(:'h', 'tarde', 5448, null) as c1 \gset
 select is((:'c1'::jsonb ->> 'efectivo_esperado_centavos')::int, 5448, 'cierre: efectivo = reporte por medio');
 select is((:'c1'::jsonb ->> 'transferencia_centavos')::int, 3100, 'cierre: transferencia = reporte por medio');
+select tests.como('duena@test');  -- el reporte de un cierre pasado es solo de la dueña
 select reporte_cierre((:'c1'::jsonb ->> 'id')::uuid) as rc \gset
 select is(:'rc'::jsonb - 'hasta' - 'cierre_id' - 'por_cobrar' - 'anterior_total', :'r'::jsonb - 'hasta' - 'por_cobrar' - 'anterior_total',
   'reporte_cierre del cierre recién hecho = el reporte que se vio antes de cerrar');
@@ -127,6 +128,7 @@ select is((:'ra'::jsonb ->> 'desde')::timestamptz || '|' || (:'ra'::jsonb ->> 'h
 select is(:'ra'::jsonb -> 'total', '{"valor": 999, "iva": 0, "total": 999, "n": 1}'::jsonb, 'y solo lo que entró en él');
 select is((select (f ->> 'saldo')::int from jsonb_array_elements(:'ra'::jsonb -> 'filas') f), 20000 + 448 - 8999,
   'el saldo es el de ahora, no el de ese momento');
+select tests.como('recepcion@test');
 select is((reporte_caja(:'h') -> 'total' ->> 'n')::int, 0, 'recién cerrado, el período abierto está vacío');
 
 -- ── Después del cierre de la noche ──────────────────────────────────────────

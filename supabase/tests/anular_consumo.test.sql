@@ -6,6 +6,8 @@ select id as h from hoteles where slug = 'hotel-andy' \gset
 select id as cerveza from productos where hotel_id = :'h' and clave = 'cerveza' \gset
 select id as r202 from habitaciones where hotel_id = :'h' and numero = '202' \gset
 select tests.crear_usuario('recepcion@test') as u_rec \gset
+select tests.crear_usuario('duena@test') as u_duena \gset
+insert into usuarios_hotel (hotel_id, user_id, rol, nombre) select id, :'u_duena', 'duena', 'Dueña' from hoteles where slug = 'hotel-andy';
 select tests.crear_usuario('limpieza@test') as u_lim \gset
 select tests.crear_usuario('duena-b@test') as u_b \gset
 insert into usuarios_hotel (hotel_id, user_id, rol, nombre) values
@@ -32,8 +34,10 @@ select is((select count(*)::int from consumos where id = :'cargo' and anulado_en
 prepare dos_veces as select anular_consumo(:'cargo');
 select throws_ok('dos_veces', 'P0001', 'Esa venta ya está anulada', 'no se anula dos veces');
 select is((cuenta_reserva(:'res') ->> 'consumos_pendientes_centavos')::int, 0, 'la cuenta de la reserva ya no cuenta lo anulado');
+select tests.como('duena@test');  -- el cuadre y el dinero del mes son solo de la dueña
 select is((cuadre_dia(:'h') ->> 'total_centavos')::int, 250, 'el cuadre del día no cuenta lo anulado');
 select is((resumen_inicio(:'h') ->> 'dinero_mes_centavos')::int, 250, 'el dinero del mes no cuenta lo anulado');
+select tests.como('recepcion@test');
 select check_out(:'res', 'efectivo');
 select is((select count(*)::int from consumos where id = :'cargo' and medio is not null), 0, 'el check-out no cobra lo anulado');
 select tests.como('limpieza@test');
