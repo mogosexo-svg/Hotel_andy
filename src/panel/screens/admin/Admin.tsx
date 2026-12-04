@@ -10,7 +10,7 @@ import { pedirPestanaReservas } from '../../data/reservas';
 import { dinero, fechaCorta, hoyEC } from '../../lib/format';
 import { resultadoVista } from '../gastos/logica';
 import type { Pagina } from '../../nav';
-import { Ayuda, Para } from '../../ui/Ayuda';
+import { Ayuda } from '../../ui/Ayuda';
 import { Icon, type IconoNombre } from '../../ui/Icon';
 import { Boton, ErrorCarga, Skeleton } from '../../ui/kit';
 import { CuadreDia } from '../insumos/Cuadre';
@@ -36,7 +36,6 @@ export function Admin({ ir }: { ir: (p: Pagina) => void }) {
       <header className="pantalla__cab adm-cab">
         <div>
           <h1>Administración</h1>
-          <Para pagina="admin" />
         </div>
         <div className="adm-cab__acc">
           <Ayuda pagina="admin" titulo="Administración" />
