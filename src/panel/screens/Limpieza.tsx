@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Ayuda, Para } from '../ui/Ayuda';
+import { Ayuda } from '../ui/Ayuda';
+import { MasOpciones } from '../ui/MasOpciones';
 import { supabase } from '../../lib/supabase';
 import type { Database } from '../../lib/database.types';
 import { useCuartos } from '../data/cuartos';
@@ -60,7 +61,6 @@ export function Limpieza() {
       <header className="pantalla__cab">
         <div>
           <h1>{rol === 'limpieza' ? `Hola, ${nombre.split(' ')[0]}` : 'Limpieza'}</h1>
-          <Para pagina="limpieza" />
           <p className="pantalla__sub">
             {filas === null && !error
               ? 'Buscando tus habitaciones…'
@@ -113,9 +113,11 @@ export function Limpieza() {
                     Empezar
                   </Boton>
                 )}
-                <Boton variante="ghost" icono="mantenimiento" onClick={() => setDanio(f)}>
-                  Reportar daño
-                </Boton>
+                <MasOpciones>
+                  <Boton variante="ghost" icono="mantenimiento" onClick={() => setDanio(f)}>
+                    Reportar daño
+                  </Boton>
+                </MasOpciones>
               </li>
             );
           })}

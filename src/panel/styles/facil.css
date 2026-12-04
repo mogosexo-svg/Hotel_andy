@@ -711,3 +711,506 @@
     letter-spacing: -0.02em;
   }
 }
+
+/* =========================================================================
+   Panel dinámico (dic 2026): Inicio solo con lo esencial, recorrido de la
+   primera vez, respuesta a cada toque y celebración corta.
+   ========================================================================= */
+
+/* ---------- Portada: saludo sobre fotos del hotel que se funden despacio ---------- */
+.portada {
+  position: relative;
+  display: grid;
+  align-content: end;
+  min-height: var(--portada-alto);
+  padding: var(--s-5);
+  overflow: hidden;
+  border-radius: var(--r-lg);
+  background: linear-gradient(160deg, var(--brand), var(--agua));
+  box-shadow: var(--shadow-card);
+  color: var(--on-brand);
+  isolation: isolate;
+}
+.portada__foto {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  opacity: 0;
+  transition: opacity var(--d-fundido) ease-in-out;
+}
+.portada__foto.is-activa {
+  opacity: 1;
+}
+.portada::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--velo-portada);
+}
+.portada__txt {
+  display: grid;
+  gap: var(--s-1);
+}
+.portada__saludo {
+  color: var(--on-brand);
+  font-family: var(--font-display);
+  font-size: var(--t-2xl);
+  font-weight: 400;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+.portada__fecha {
+  color: rgb(255 255 255 / 0.94);
+  font-size: var(--t-base);
+  font-weight: 650;
+}
+.portada__fecha::first-letter {
+  text-transform: uppercase;
+}
+.portada .ayuda-btn {
+  position: absolute;
+  top: var(--s-3);
+  right: var(--s-3);
+  border-color: transparent;
+  background: var(--glass-fuerte);
+  box-shadow: var(--shadow-1);
+}
+
+/* ---------- El día en tres frases grandes ---------- */
+.dia {
+  display: grid;
+  gap: var(--s-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dia__frase {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-height: 4.5rem;
+  padding: var(--s-2) var(--s-4) var(--s-2) var(--s-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+  color: var(--ink);
+  font-size: var(--t-dia);
+  font-weight: 600;
+  line-height: 1.2;
+  animation: tfoto-in var(--d-3) var(--ease) backwards;
+}
+.dia__frase:nth-child(2) {
+  animation-delay: var(--escalonado);
+}
+.dia__frase:nth-child(3) {
+  animation-delay: calc(var(--escalonado) * 2);
+}
+.dia__n {
+  padding: 0 0.12em;
+  color: var(--brand);
+  font-size: var(--t-dia-n);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  vertical-align: -0.08em;
+}
+.dia__n .num {
+  font-family: var(--font);
+  font-size: inherit;
+  font-weight: inherit;
+  letter-spacing: -0.02em;
+}
+.dia__ico {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+.dia__frase--ocupadas .dia__ico {
+  background: var(--ocupado-tinte);
+  color: var(--ocupado);
+}
+.dia__frase--ocupadas .dia__n {
+  color: var(--ocupado-tinta);
+}
+@media (min-width: 720px) {
+  .dia {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--s-3);
+  }
+}
+
+/* ---------- Seis tarjetas parejas: 2 columnas en el celular, 3 en la compu ---------- */
+.acciones-foto > :first-child {
+  grid-column: auto;
+}
+.acciones-foto > :first-child .tfoto__img {
+  height: var(--foto-alto);
+}
+@media (min-width: 900px) {
+  .acciones-foto > *,
+  .acciones-foto > :nth-child(-n + 3) {
+    grid-column: span 4;
+  }
+  .acciones-foto > :nth-child(-n + 3) .tfoto__img {
+    height: var(--foto-alto);
+  }
+}
+@media (max-width: 480px) {
+  .acciones-foto > :first-child .tfoto__pie {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--s-2);
+  }
+}
+
+/* ---------- Al tocar: se hunde un poco y brilla ---------- */
+.tfoto::before,
+.cuarto::before,
+.ver-hotel::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  background: var(--brillo);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--d-3) var(--ease);
+}
+.tfoto:active::before,
+.cuarto:active::before,
+.ver-hotel:active::before {
+  opacity: 1;
+  transition-duration: var(--d-1);
+}
+.tfoto:active,
+.cuarto:active,
+.ver-hotel:active {
+  transform: scale(var(--hundir));
+  transition-duration: var(--d-1);
+}
+
+/* ---------- "Cómo está el hotel": un botón claro al final de Inicio ---------- */
+.ver-hotel {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  width: 100%;
+  min-height: 4.75rem;
+  padding: var(--s-3) var(--s-5) var(--s-3) var(--s-3);
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+  color: var(--ink);
+  font-size: var(--t-lg);
+  font-weight: 750;
+  text-align: left;
+  transition:
+    transform var(--d-2) var(--ease),
+    border-color var(--d-2) var(--ease),
+    box-shadow var(--d-2) var(--ease);
+}
+.ver-hotel:hover {
+  border-color: var(--agua);
+  box-shadow: var(--shadow-2);
+}
+.ver-hotel__ico {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+.ver-hotel__txt {
+  flex: 1;
+}
+.ver-hotel > .ico:last-child {
+  color: var(--brand);
+  transition: transform var(--d-2) var(--ease);
+}
+.ver-hotel:hover > .ico:last-child {
+  transform: translateX(4px);
+}
+
+/* ---------- "Volver al inicio": grande, en la cabecera de cada pantalla ---------- */
+.volver-inicio {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+  min-height: var(--h-btn-grande);
+  padding: 0 var(--s-5) 0 var(--s-4);
+  border-radius: 99px;
+  background: var(--brand);
+  box-shadow:
+    var(--sombra-btn),
+    0 6px 16px rgb(26 111 176 / 0.22);
+  color: var(--on-brand);
+  font-size: var(--t-base);
+  font-weight: 750;
+  text-decoration: none;
+  white-space: nowrap;
+  animation: tfoto-in var(--d-3) var(--ease) backwards;
+  transition:
+    transform var(--d-1) var(--ease),
+    background-color var(--d-2) var(--ease);
+}
+.volver-inicio:hover {
+  background: var(--brand-hover);
+}
+.volver-inicio:active {
+  transform: scale(var(--press));
+}
+@media (max-width: 1023px) {
+  .barra-sup:has(.volver-inicio) .barra-sup__marca {
+    display: none;
+  }
+}
+@media (max-width: 600px) {
+  /* En el celular va en su propia fila, a todo lo ancho: imposible no verlo */
+  .barra-sup:has(.volver-inicio) {
+    flex-wrap: wrap;
+  }
+  .volver-inicio {
+    order: 10;
+    flex: 1 0 100%;
+  }
+  /* La cabecera crece una fila: lo que se lleva arriba (paso nuevo, "¡Listo!") no debe quedar debajo de ella */
+  .asis__titulo,
+  .exito {
+    scroll-margin-top: 9.5rem;
+  }
+}
+
+/* ---------- Habitaciones: número enorme y el estado en palabra con su color ---------- */
+.cuarto {
+  gap: var(--s-1);
+  min-height: 8.5rem;
+  background:
+    radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--c) 14%, transparent), transparent 65%),
+    color-mix(in srgb, var(--t) 45%, var(--surface));
+}
+.cuarto__num {
+  order: 0;
+  font-size: var(--t-hab-num);
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+.cuarto .chip {
+  order: 1;
+  min-height: 2.5rem;
+  margin: var(--s-1) 0;
+  padding: 0 var(--s-3);
+  border-radius: 99px;
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--c) 50%, transparent);
+  font-size: var(--t-base);
+}
+.cuarto .chip .ico {
+  width: 1.375rem;
+  height: 1.375rem;
+}
+@media (max-width: 480px) {
+  /* Dos habitaciones por fila: "Por limpiar" y "Limpiando" caben enteras */
+  .cuarto .chip {
+    gap: var(--s-1);
+    padding: 0 var(--s-2);
+    font-size: var(--t-sm);
+  }
+  .cuarto .chip .ico {
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+}
+.cuarto__tipo {
+  order: 2;
+}
+.cuarto__huesped {
+  order: 3;
+}
+
+/* ---------- Más opciones: lo secundario, a un toque ---------- */
+.mas-op {
+  display: grid;
+  justify-items: start;
+  gap: var(--s-2);
+}
+.mas-op__btn .ico {
+  transition: transform var(--d-2) var(--ease);
+}
+.mas-op__btn[aria-expanded='true'] .ico {
+  transform: rotate(45deg);
+}
+/* Insumos: "Vender" y "Más opciones" lado a lado; lo que se abre ocupa una fila propia sin estirar "Vender" */
+.ins-acciones-cab {
+  align-items: start;
+}
+.ins-acciones-cab .mas-op,
+.ins-acciones-cab .mas-op__btn {
+  width: 100%;
+}
+.ins-acciones-cab .mas-op__btn,
+.ins-acciones-cab > .btn {
+  min-height: var(--h-btn-grande);
+}
+.mas-op__lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  animation: tfoto-in var(--d-2) var(--ease) both;
+}
+
+/* ---------- Recorrido de la primera vez: foco + globo grande ---------- */
+.reco {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+}
+.reco__velo {
+  position: absolute;
+  inset: 0;
+  background: var(--velo-recorrido);
+  animation: exito-aparece var(--d-3) var(--ease) both;
+}
+.reco__foco {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: var(--r-lg);
+  box-shadow: 0 0 0 200vmax var(--velo-recorrido);
+  pointer-events: none;
+  transition: transform var(--d-4) var(--ease);
+  animation: exito-aparece var(--d-3) var(--ease) both;
+}
+.reco__foco::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border: 3px solid var(--agua);
+  border-radius: inherit;
+  animation: reco-anillo 1400ms var(--ease) 2 both;
+}
+.reco__globo {
+  position: absolute;
+  right: var(--gutter);
+  left: var(--gutter);
+  display: grid;
+  gap: var(--s-3);
+  max-width: 32rem;
+  margin-inline: auto;
+  padding: var(--s-5);
+  border-radius: var(--r-hoja);
+  background: var(--surface);
+  box-shadow: var(--shadow-sheet);
+  animation: exito-sube var(--d-3) var(--ease) both;
+}
+.reco__globo--abajo {
+  bottom: calc(var(--s-4) + env(safe-area-inset-bottom));
+}
+.reco__globo--arriba {
+  top: calc(var(--s-4) + env(safe-area-inset-top));
+}
+.reco__n {
+  color: var(--brand);
+  font-size: var(--t-base);
+  font-weight: 750;
+}
+.reco__texto {
+  color: var(--ink);
+  font-size: var(--t-pregunta);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  text-wrap: pretty;
+  animation: asis-in var(--d-2) var(--ease) backwards;
+}
+.reco__botones {
+  display: flex;
+  gap: var(--s-3);
+  margin-top: var(--s-1);
+}
+.reco__botones > .btn--huge {
+  flex: 1;
+}
+.reco__ya {
+  min-height: var(--h-btn-grande);
+}
+@keyframes reco-anillo {
+  from {
+    opacity: 0.9;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.08);
+  }
+}
+
+/* ---------- Celebración: destellos que salen del check ---------- */
+.exito__centro {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.celebra {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.celebra__chispa {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--chispa);
+  height: var(--chispa);
+  margin: calc(var(--chispa) / -2);
+  background: var(--agua);
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  opacity: 0;
+  animation: chispa 600ms var(--ease) 300ms both;
+}
+.celebra__chispa:nth-child(odd) {
+  background: var(--limpiando);
+}
+@keyframes chispa {
+  0% {
+    opacity: 0;
+    transform: rotate(var(--giro)) translateY(-2.75rem) scale(0.3);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--giro)) translateY(calc(-4.5rem - var(--i) * 0.75rem)) scale(1);
+  }
+}
+
+/* ---------- Menos movimiento: nada se desplaza ni brilla de más; las fotos se quedan quietas ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .celebra,
+  .reco__foco::after {
+    display: none;
+  }
+  .tfoto:active,
+  .cuarto:active,
+  .ver-hotel:active,
+  .volver-inicio:active,
+  .ver-hotel:hover > .ico:last-child {
+    transform: none;
+  }
+}

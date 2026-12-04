@@ -6,8 +6,8 @@ import { esUltimoPaso, pasoAnterior, siguientePaso, textoPaso } from './pasos';
 const ids = (rol: 'duena' | 'recepcion' | 'limpieza') => tarjetasInicio(paginasDe(rol).map((p) => p.id)).map((t) => t.id);
 
 describe('tarjetasInicio', () => {
-  it('la dueña y recepción ven las 7 acciones en el mismo orden', () => {
-    const todas = ['vender', 'reserva', 'cobrar', 'caja', 'habitaciones', 'limpieza', 'insumos'];
+  it('la dueña y recepción ven 6 acciones como máximo, en el mismo orden', () => {
+    const todas = ['vender', 'reserva', 'cobrar', 'caja', 'habitaciones', 'limpieza'];
     expect(ids('duena')).toEqual(todas);
     expect(ids('recepcion')).toEqual(todas);
   });

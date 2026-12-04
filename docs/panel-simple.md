@@ -32,5 +32,15 @@ Mirada rápida a Cloudbeds, Little Hotelier, Mews y a guías de dashboards opera
 - **Más grande**: cuerpo 19 px, botones de 48 px y 56 px para la acción principal; ningún botón queda solo con ícono (salvo cerrar y los − / + de cantidades, que llevan número al lado).
 - **Fotos**: la página `/panel` las pasa por `astro:assets` (`getImage`, webp de 360 y 720 px, 7 a 45 KB) y se las da a la isla React como props; el panel las pinta con `srcset` y `loading="lazy"`. Mismo pipeline que la web, sin trabajo en el navegador ni archivos duplicados en el repo. Cuál foto va en cada tarjeta: `src/panel/fotos.ts`.
 
+## Panel dinámico (dic 2026, segundo pedido del cliente)
+"La señora le sigue viendo complicado; hazlo más dinámico." Se quitó contenido de la vista, no funciones.
+- **Inicio = saludo + 3 frases + 6 fotos.** Arriba, la portada con el saludo según la hora y fotos del hotel que se funden cada 7 s (se quedan quietas con "menos movimiento", al primer toque o con la pestaña escondida, `ui/Portada.tsx`). Debajo, "Hoy llega / Hoy sale / N habitaciones ocupadas" con números que suben contando (`ui/ContadorAnimado.tsx`, también lo usa el resto del panel) y 6 tarjetas con foto en 2 columnas (Insumos sale de Inicio: queda en la barra, el "+", Avisos y "Cómo está el hotel").
+- **"Cómo está el hotel"**: el tablero de antes (ocupadas, pisos, medidor, fichas, ingresos, llegan/salen, insumos, gráficas) pasa a su propia vista, con un botón grande al final de Inicio.
+- **"Volver al inicio"** grande en la cabecera de cada pantalla (casa + palabra); en el celular va en su propia fila.
+- **Recorrido de la primera vez** (`ui/Recorrido.tsx`, `lib/recorrido.ts`): 5 pasos con un foco sobre cada cosa y un globo grande ("Aquí vendes una cerveza o un agua"), "Siguiente" y "Ya entendí". Se guarda en `localStorage` que ya se vio; se repite desde "Ayuda". Foco atrapado, Esc cierra, globo con `aria-live`.
+- **Respuesta a cada toque**: tarjetas y habitaciones se hunden un poco y brillan; al terminar algo, el check se dibuja con destellos (`ui/Celebracion.tsx`, menos de 1 s); entre pantallas, deslizamiento suave.
+- **Menos palabras en las pantallas de trabajo**: sin la frase "Aquí ves…" (está en Ayuda) ni "se actualiza solo"; una acción principal y lo demás en "Más opciones" (`ui/MasOpciones.tsx`): Insumos (Hacer inventario, Nuevo producto), Caja (Avisarme en este dispositivo), Limpieza (Reportar daño).
+- **Habitaciones**: número enorme, tarjeta teñida del color de su estado y el estado en palabra grande.
+
 ## Fuentes
 Cloudbeds Help Center (Dashboard; Quick Actions en el calendario nuevo; Daily Operations Guide), Little Hotelier (Front Desk), Mews (blog de recepción en hoteles pequeños), Zonal PMS (check-in con motivo del bloqueo), Domo (dashboards operativos).

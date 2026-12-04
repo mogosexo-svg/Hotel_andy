@@ -13,9 +13,9 @@ export const AYUDA: Record<Pagina, { para: string; pasos: PasoAyuda[] }> = {
   inicio: {
     para: 'Aquí eliges qué quieres hacer y ves cómo está el hotel hoy.',
     pasos: [
+      { texto: 'Arriba ves el día en tres frases: quién llega, quién sale y cuántas habitaciones están ocupadas.', icono: 'ocupado', foto: 'habitaciones' },
       { texto: 'Toca la foto de lo que quieres hacer: vender, reservar, cobrar o cerrar la caja.', icono: 'inicio', foto: 'vender' },
-      { texto: 'Arriba ves en una frase quién llega, cuántas habitaciones están ocupadas y cuántas faltan limpiar.', icono: 'ocupado', foto: 'habitaciones' },
-      { texto: 'El botón azul con el "+" está en todas las pantallas: es el atajo para lo de todos los días.', icono: 'mas' },
+      { texto: 'Al final, "Cómo está el hotel" te muestra todos los números. Para regresar, toca "Volver al inicio" arriba.', icono: 'tendencia' },
     ],
   },
   cuartos: {
@@ -70,7 +70,7 @@ export const AYUDA: Record<Pagina, { para: string; pasos: PasoAyuda[] }> = {
     pasos: [
       { texto: 'Arriba van las que tienen huésped llegando hoy: esas primero.', icono: 'por_limpiar', foto: 'limpieza' },
       { texto: 'Toca "Empezar" al entrar y "Listo" cuando quede limpia.', icono: 'limpiando' },
-      { texto: 'Si algo está dañado, toca "Reportar daño" y toma una foto.', icono: 'mantenimiento' },
+      { texto: 'Si algo está dañado, toca "Más opciones", luego "Reportar daño" y toma una foto.', icono: 'mantenimiento' },
     ],
   },
   config: {

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Ayuda, Para } from '../../ui/Ayuda';
+import { Ayuda } from '../../ui/Ayuda';
 import '../../styles/reservas.css';
 import { useCuartos } from '../../data/cuartos';
 import { tomarPestanaReservas, usePorCobrar, useReservas, useTemporadaAlta } from '../../data/reservas';
@@ -80,8 +80,7 @@ export function Reservas() {
       <header className="pantalla__cab rv-cab">
         <div>
           <h1>Reservas</h1>
-          <Para pagina="reservas" />
-          <p className="pantalla__sub">{fechaCorta(hoy)} · se actualiza solo</p>
+          <p className="pantalla__sub">{fechaCorta(hoy)}</p>
         </div>
         <Boton icono="mas" onClick={() => abrirNueva({ entrada: pestana === 'calendario' && lista ? dia : undefined })}>
           Nueva reserva

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Ayuda, Para } from '../ui/Ayuda';
+import { Ayuda } from '../ui/Ayuda';
+import { MasOpciones } from '../ui/MasOpciones';
 import '../styles/insumos.css';
 import { tomarAccionInsumos, useInsumos, type Prod } from '../data/insumos';
 import { esBajo } from '../lib/stock';
@@ -90,7 +91,6 @@ export function Inventario() {
       <header className="pantalla__cab">
         <div>
           <h1>Insumos</h1>
-          <Para pagina="inventario" />
           <p className="pantalla__sub">
             {prods === null
               ? 'Contando…'
@@ -108,12 +108,14 @@ export function Inventario() {
         <Boton icono="dinero" onClick={() => setVenta({ inicial: null })}>
           Vender
         </Boton>
-        <Boton variante="quiet" icono="inventario" onClick={() => setInventario(true)}>
-          Hacer inventario
-        </Boton>
-        <Boton variante="quiet" icono="mas" onClick={() => setForm({})}>
-          Nuevo producto
-        </Boton>
+        <MasOpciones>
+          <Boton variante="quiet" icono="inventario" onClick={() => setInventario(true)}>
+            Hacer inventario
+          </Boton>
+          <Boton variante="quiet" icono="mas" onClick={() => setForm({})}>
+            Nuevo producto
+          </Boton>
+        </MasOpciones>
       </div>
 
       <div className="ins-tabs" role="tablist" aria-label="Qué quieres ver">

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Ayuda, Para } from '../ui/Ayuda';
+import { Ayuda } from '../ui/Ayuda';
 import { useCuartos, type Cuarto } from '../data/cuartos';
 import { usePerfil } from '../data/sesion';
 import { ESTADOS, type Estado } from '../lib/estados';
@@ -39,8 +39,7 @@ export function Mapa() {
       <header className="pantalla__cab">
         <div>
           <h1>Habitaciones</h1>
-          <Para pagina="cuartos" />
-          <p className="pantalla__sub">{fechaCorta(hoy)} · se actualiza solo</p>
+          <p className="pantalla__sub">{fechaCorta(hoy)}</p>
         </div>
         <Ayuda pagina="cuartos" titulo="Habitaciones" />
       </header>

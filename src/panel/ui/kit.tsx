@@ -142,38 +142,8 @@ export function ErrorCarga({ onReintentar, texto }: { onReintentar: () => void; 
   );
 }
 
-/* ---------- Contador animado ---------- */
-export function Contador({ valor, formato }: { valor: number; formato?: (n: number) => string }) {
-  const [v, setV] = useState(0);
-  const prev = useRef(0);
-  useEffect(() => {
-    const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const desde = prev.current;
-    prev.current = valor;
-    if (quieto || desde === valor) {
-      setV(valor);
-      return;
-    }
-    const t0 = performance.now();
-    let raf = 0;
-    const paso = (t: number) => {
-      const p = Math.min(1, (t - t0) / 400); // = --d-3
-      const e = 1 - Math.pow(1 - p, 4);
-      setV(desde + (valor - desde) * e);
-      if (p < 1) raf = requestAnimationFrame(paso);
-    };
-    raf = requestAnimationFrame(paso);
-    return () => cancelAnimationFrame(raf);
-  }, [valor]);
-  const f = formato ?? ((n: number) => String(Math.round(n)));
-  return (
-    <span className="num" aria-label={f(valor)}>
-      <span className="num__v" key={valor} aria-hidden="true">
-        {f(v)}
-      </span>
-    </span>
-  );
-}
+/* ---------- Contador animado: vive en ContadorAnimado.tsx ---------- */
+export { ContadorAnimado as Contador } from './ContadorAnimado';
 
 /* ---------- Barra de nivel de stock ---------- */
 export function BarraStock({ nivel, pct }: { nivel: NivelStock; pct: number }) {

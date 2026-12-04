@@ -112,6 +112,19 @@
   --ok: var(--libre);
   --ok-tinte: var(--libre-tinte);
 
+  /* Panel dinámico: portada de Inicio, recorrido, toque y celebración */
+  --d-5: 500ms; /* cuenta de los números del día */
+  --d-fundido: 1600ms; /* fundido lento entre fotos de la portada (única excepción a los 500 ms) */
+  --hundir: 0.96; /* tarjeta grande al tocarla */
+  --brillo: radial-gradient(circle at 50% 45%, rgb(255 255 255 / 0.5), rgb(255 255 255 / 0) 65%);
+  --portada-alto: 12.5rem;
+  --velo-portada: linear-gradient(180deg, rgb(10 27 46 / 0.08) 0%, rgb(10 27 46 / 0.25) 40%, rgb(10 27 46 / 0.74) 100%);
+  --velo-recorrido: rgb(10 27 46 / 0.62);
+  --t-dia: 1.375rem; /* las tres frases del día */
+  --t-dia-n: 2.25rem;
+  --t-hab-num: 2.75rem; /* número de la habitación en el mapa */
+  --chispa: 1rem;
+
   --nav-h: 4.5rem;
   --side-w: 6.5rem;
 }
@@ -132,5 +145,7 @@
     --t-2xl: 3rem;
     --foto-alto: 10rem;
     --foto-alto-grande: 12.5rem;
+    --portada-alto: 16rem;
+    --t-dia-n: 2.75rem;
   }
 }

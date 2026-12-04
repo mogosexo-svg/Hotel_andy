@@ -5,8 +5,8 @@ import { Foto } from './Foto';
 import { Icon } from './Icon';
 import { Hoja } from './kit';
 
-/** Botón "? Ayuda": abre 2 o 3 pasos con foto o dibujo, en vez de tooltips escondidos. */
-export function Ayuda({ pagina, titulo }: { pagina: Pagina; titulo: string }) {
+/** Botón "? Ayuda": abre 2 o 3 pasos con foto o dibujo, en vez de tooltips escondidos. `onRecorrido` agrega "Ver el recorrido otra vez". */
+export function Ayuda({ pagina, titulo, onRecorrido }: { pagina: Pagina; titulo: string; onRecorrido?: () => void }) {
   const [abierta, setAbierta] = useState(false);
   const a = AYUDA[pagina];
   return (
@@ -34,6 +34,19 @@ export function Ayuda({ pagina, titulo }: { pagina: Pagina; titulo: string }) {
             ))}
           </ol>
           <div className="hoja__acciones">
+            {onRecorrido && (
+              <button
+                type="button"
+                className="btn btn--quiet"
+                onClick={() => {
+                  setAbierta(false);
+                  onRecorrido();
+                }}
+              >
+                <Icon name="siguiente" size="sm" />
+                Ver el recorrido otra vez
+              </button>
+            )}
             <button type="button" className="btn btn--primary btn--huge" onClick={() => setAbierta(false)}>
               <Icon name="check" size="sm" />
               Entendido

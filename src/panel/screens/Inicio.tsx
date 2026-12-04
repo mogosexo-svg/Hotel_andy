@@ -3,7 +3,7 @@ import { supabase } from '../../lib/supabase';
 import type { Database } from '../../lib/database.types';
 import { usePerfil } from '../data/sesion';
 import { useCuartos } from '../data/cuartos';
-import { hoyEC, saludo } from '../lib/format';
+import { fechaLarga, hoyEC, saludo } from '../lib/format';
 import { nombreTurno } from './caja/logica';
 import { nivelStock } from '../lib/stock';
 import type { Pagina } from '../nav';
@@ -12,7 +12,11 @@ import { paginasDe } from '../nav';
 import { pedirPestanaReservas } from '../data/reservas';
 import { TARJETAS_INICIO, frasesResumen, tarjetasInicio, type TarjetaId } from '../lib/inicio';
 import { TarjetaFoto } from '../ui/TarjetaFoto';
-import { Ayuda, Para } from '../ui/Ayuda';
+import { Ayuda } from '../ui/Ayuda';
+import { Portada } from '../ui/Portada';
+import { Recorrido } from '../ui/Recorrido';
+import { ContadorAnimado } from '../ui/ContadorAnimado';
+import { debeMostrarRecorrido, marcarRecorridoVisto, pasosRecorrido, type PasoRecorrido } from '../lib/recorrido';
 import type { IconoNombre } from '../ui/Icon';
 import { pedirAccionInsumos } from '../data/insumos';
 import { pedirVistaCuartos } from '../data/ocupadas';
@@ -52,13 +56,14 @@ export interface Resumen {
 }
 export type FilaIngreso = Database['public']['Functions']['ocupacion_ingresos']['Returns'][number];
 
-export function Inicio({ ir, porRevisar, cierre }: { ir: (p: Pagina) => void; porRevisar: number; cierre: string | null }) {
+export function Inicio({ ir, porRevisar, cierre, detalle, onDetalle }: { ir: (p: Pagina) => void; porRevisar: number; cierre: string | null; detalle: boolean; onDetalle: (v: boolean) => void }) {
   const { hotelId, nombre, rol } = usePerfil();
   const { tick } = useCuartos();
   const [resumen, setResumen] = useState<Resumen | null>(null);
   const [serie, setSerie] = useState<FilaIngreso[] | null>(null);
   const [temporada, setTemporada] = useState<string | null>(null);
   const [error, setError] = useState(false);
+  const [recorrido, setRecorrido] = useState<PasoRecorrido[] | null>(null);
 
   const cargar = useCallback(async () => {
     const [r, s] = await Promise.all([
@@ -87,8 +92,42 @@ export function Inicio({ ir, porRevisar, cierre }: { ir: (p: Pagina) => void; po
       .catch(() => setTemporada(null));
   }, [hotelId]);
 
+  const empezarRecorrido = useCallback(() => {
+    const enPantalla = [...document.querySelectorAll<HTMLElement>('[data-recorrido]')].map((el) => el.dataset.recorrido ?? '');
+    const pasos = pasosRecorrido(enPantalla);
+    if (pasos.length) setRecorrido(pasos);
+  }, []);
+  // La primera vez, cuando ya están las tarjetas y los números, el recorrido arranca solo.
+  const listo = resumen !== null && !detalle;
+  useEffect(() => {
+    if (listo && debeMostrarRecorrido((k) => window.localStorage.getItem(k))) empezarRecorrido();
+  }, [listo, empezarRecorrido]);
+  const terminarRecorrido = () => {
+    setRecorrido(null);
+    marcarRecorridoVisto((k, v) => window.localStorage.setItem(k, v));
+  };
+
   const hoy = hoyEC();
   const primer = nombre.split(' ')[0];
+
+  if (detalle)
+    return (
+      <section className="pantalla pantalla--hotel" key="hotel">
+        <header className="pantalla__cab">
+          <div>
+            <h1>Cómo está el hotel</h1>
+            <p className="pantalla__sub">{fechaLarga(hoy)}</p>
+          </div>
+        </header>
+        {error ? (
+          <ErrorCarga onReintentar={() => void cargar()} />
+        ) : !resumen || !serie ? (
+          <InicioSkeleton />
+        ) : (
+          <InicioDatos r={resumen} serie={serie} ir={ir} hoy={hoy} temporada={temporada} porRevisar={porRevisar} cierre={cierre} />
+        )}
+      </section>
+    );
 
   const paginas = paginasDe(rol).map((p) => p.id);
   const tocar = (t: (typeof TARJETAS_INICIO)[number]) => {
@@ -100,56 +139,64 @@ export function Inicio({ ir, porRevisar, cierre }: { ir: (p: Pagina) => void; po
   const nota = (id: TarjetaId): string | undefined => {
     if (!resumen) return undefined;
     if (id === 'limpieza' && resumen.por_limpiar) return `${resumen.por_limpiar} por limpiar`;
-    if (id === 'insumos' && resumen.insumos_bajos.length) return `${resumen.insumos_bajos.length} se ${resumen.insumos_bajos.length === 1 ? 'está' : 'están'} acabando`;
     if (id === 'caja' && cierre) return `Toca el de ${nombreTurno(cierre)}`;
-    if (id === 'habitaciones') return `${resumen.ocupados} ${resumen.ocupados === 1 ? 'ocupada' : 'ocupadas'}`;
     return undefined;
   };
 
   return (
-    <section className="pantalla pantalla--inicio">
-      <header className="pantalla__cab">
-        <div>
-          <p className="inicio-saludo">
-            {saludo()}, {primer}
-          </p>
-          <h1>¿Qué quieres hacer?</h1>
-          <Para pagina="inicio" />
-        </div>
-        <Ayuda pagina="inicio" titulo="Inicio" />
-      </header>
+    <section className="pantalla pantalla--inicio" key="inicio">
+      <Portada>
+        <h1 className="portada__saludo">
+          {saludo()}, {primer}
+        </h1>
+        <p className="portada__fecha">{fechaLarga(hoy)}</p>
+        <Ayuda pagina="inicio" titulo="Inicio" onRecorrido={empezarRecorrido} />
+      </Portada>
 
-      {resumen && (
-        <ul className="frases" aria-label="El hotel hoy">
-          {frasesResumen({ llegan: resumen.llegadas_hoy.length, salen: resumen.salidas_hoy.length, ocupadas: resumen.ocupados, porLimpiar: resumen.por_limpiar }).map((f) => (
-            <li key={f.id} className={`frase frase--${f.id}`}>
-              <span className="frase__ico">
-                <Icon name={ICONO_FRASE[f.id] ?? 'inicio'} />
-              </span>
-              <span>
-                {f.antes}
-                <b>{f.n}</b>
-                {f.despues}
-              </span>
-            </li>
-          ))}
+      {error ? (
+        <ErrorCarga onReintentar={() => void cargar()} />
+      ) : !resumen ? (
+        <div className="dia" aria-busy="true" aria-label="Cargando el día">
+          <Skeleton h="4.5rem" r="22px" />
+          <Skeleton h="4.5rem" r="22px" />
+          <Skeleton h="4.5rem" r="22px" />
+        </div>
+      ) : (
+        <ul className="dia" aria-label="El hotel hoy" data-recorrido="dia">
+          {frasesResumen({ llegan: resumen.llegadas_hoy.length, salen: resumen.salidas_hoy.length, ocupadas: resumen.ocupados, porLimpiar: resumen.por_limpiar })
+            .filter((f) => f.id !== 'limpiar')
+            .map((f) => (
+              <li key={f.id} className={`dia__frase dia__frase--${f.id}`}>
+                <span className="dia__ico">
+                  <Icon name={ICONO_FRASE[f.id] ?? 'inicio'} />
+                </span>
+                <span>
+                  {f.antes}
+                  <b className="dia__n">
+                    <ContadorAnimado valor={f.n} />
+                  </b>
+                  {f.despues}
+                </span>
+              </li>
+            ))}
         </ul>
       )}
 
       <nav className="acciones-foto" aria-label="¿Qué quieres hacer?">
         {tarjetasInicio(paginas).map((t) => (
-          <TarjetaFoto key={t.id} foto={t.foto} icono={t.icono} texto={t.texto} nota={nota(t.id)} onClick={() => tocar(t)} />
+          <TarjetaFoto key={t.id} foto={t.foto} icono={t.icono} texto={t.texto} nota={nota(t.id)} onClick={() => tocar(t)} recorrido={t.id} />
         ))}
       </nav>
 
-      <h2 className="inicio-sub">Cómo está el hotel</h2>
-      {error ? (
-        <ErrorCarga onReintentar={() => void cargar()} />
-      ) : !resumen || !serie ? (
-        <InicioSkeleton />
-      ) : (
-        <InicioDatos r={resumen} serie={serie} ir={ir} hoy={hoy} temporada={temporada} porRevisar={porRevisar} cierre={cierre} />
-      )}
+      <button type="button" className="ver-hotel" data-recorrido="hotel" onClick={() => onDetalle(true)}>
+        <span className="ver-hotel__ico">
+          <Icon name="tendencia" />
+        </span>
+        <span className="ver-hotel__txt">Cómo está el hotel</span>
+        <Icon name="siguiente" />
+      </button>
+
+      {recorrido && <Recorrido pasos={recorrido} onTerminar={terminarRecorrido} />}
     </section>
   );
 }

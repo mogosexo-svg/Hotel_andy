@@ -15,8 +15,11 @@ export const TARJETAS_INICIO: { id: TarjetaId; texto: string; icono: IconoNombre
   { id: 'insumos', texto: 'Insumos', icono: 'inventario', foto: 'insumos', pagina: 'inventario' },
 ];
 
+/** Inicio muestra a lo mucho 6 tarjetas (2 columnas × 3 en el celular). Insumos queda en la barra, el "+" y los avisos. */
+export const MAX_TARJETAS = 6;
+
 /** Cada rol ve solo las tarjetas de las pantallas que tiene permitidas (limpieza: solo Limpieza). */
-export const tarjetasInicio = (paginasPermitidas: Pagina[]) => TARJETAS_INICIO.filter((t) => paginasPermitidas.includes(t.pagina));
+export const tarjetasInicio = (paginasPermitidas: Pagina[]) => TARJETAS_INICIO.filter((t) => paginasPermitidas.includes(t.pagina)).slice(0, MAX_TARJETAS);
 
 export interface DatosResumen {
   llegan: number;

@@ -1,5 +1,6 @@
 import { useCallback, useState, type ReactNode } from 'react';
-import { Ayuda, Para } from '../../ui/Ayuda';
+import { Ayuda } from '../../ui/Ayuda';
+import { MasOpciones } from '../../ui/MasOpciones';
 import '../../styles/caja.css';
 import '../../styles/insumos.css';
 import { usePerfil } from '../../data/sesion';
@@ -190,13 +191,14 @@ export function Caja({ ir }: { ir: (p: Pagina) => void }) {
       <header className="pantalla__cab">
         <div>
           <h1>Caja</h1>
-          <Para pagina="caja" />
           <p className="pantalla__sub">{sub}</p>
         </div>
         {permiso === 'default' && (
-          <Boton variante="ghost" icono="campana" onClick={() => void pedirPermisoAvisos().then(setPermiso)}>
-            Avisarme en este dispositivo
-          </Boton>
+          <MasOpciones>
+            <Boton variante="ghost" icono="campana" onClick={() => void pedirPermisoAvisos().then(setPermiso)}>
+              Avisarme en este dispositivo
+            </Boton>
+          </MasOpciones>
         )}
         {permiso === 'granted' && (
           <p className="caja-avisos-on">

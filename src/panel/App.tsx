@@ -129,14 +129,24 @@ function Shell() {
     [paginas],
   );
 
+  // "Cómo está el hotel" es una vista de Inicio (no una sección del menú): entra por la derecha y "Volver al inicio" la cierra.
+  const [detalle, setDetalle] = useState(false);
+  const verDetalle = useCallback((v: boolean) => {
+    setDx(v ? 28 : -28);
+    setDetalle(v);
+    window.scrollTo({ top: 0 });
+  }, []);
+
   const ir = useCallback(
     (p: Pagina) => {
       if (window.location.hash !== `#/${p}`) window.history.pushState(null, '', `#/${p}`);
       mover(p);
+      if (detalle) setDx(-28);
+      setDetalle(false);
       setMasAbierto(false);
       window.scrollTo({ top: 0 });
     },
-    [mover],
+    [mover, detalle],
   );
 
   const elegirFab = useCallback(
@@ -196,6 +206,7 @@ function Shell() {
       : []),
   ];
   const solo = paginas.length === 1;
+  const volver = paginas.some((p) => p.id === 'inicio') && (pagina !== 'inicio' || detalle);
   // En móvil caben 5 pestañas con toques de 48 px: con más, 4 principales + "Más".
   const principales = paginas.length > 5 ? 4 : paginas.length;
   const extras = paginas.slice(principales);
@@ -305,6 +316,19 @@ function Shell() {
             </span>
             <span className="marca">Hotel Andy</span>
           </p>
+          {volver && (
+            <a
+              href="#/inicio"
+              className="volver-inicio"
+              onClick={(e) => {
+                e.preventDefault();
+                ir('inicio');
+              }}
+            >
+              <Icon name="inicio" />
+              Volver al inicio
+            </a>
+          )}
           {gestiona && (
             <button type="button" className="buscador" onClick={() => setPaleta(true)} aria-label="Buscar una habitación o ir a una sección">
               <Icon name="buscar" size="sm" />
@@ -332,7 +356,7 @@ function Shell() {
         </header>
 
       <main className="contenido" id="contenido" style={{ ['--dx' as string]: `${dx}px` }}>
-        {pagina === 'inicio' && <Inicio key={remonta} ir={ir} porRevisar={porRevisar} cierre={turnoCaja} />}
+        {pagina === 'inicio' && <Inicio key={remonta} ir={ir} porRevisar={porRevisar} cierre={turnoCaja} detalle={detalle} onDetalle={verDetalle} />}
         {pagina === 'cuartos' && <Mapa key={remonta} />}
         {pagina === 'reservas' && <Reservas key={remonta} />}
         {pagina === 'comprobantes' && <Comprobantes datos={comprobantes} />}
