@@ -154,7 +154,7 @@ function Cerrada({ resumen, onSalidas, onReporte }: { resumen: ResumenCaja; onSa
 }
 
 export function Caja() {
-  const { hotelId } = usePerfil();
+  const { hotelId, rol } = usePerfil();
   const { resumen, cierres, cargando, error, recargar, refrescar } = useCaja();
   const [hecho, setHecho] = useState<Cierre | null>(null);
   const [abierto, setAbierto] = useState<Cierre | null>(null);
@@ -221,7 +221,8 @@ export function Caja() {
 
       <div className="caja">
         <div className="caja-col">{cuerpo}</div>
-        {resumen && (
+        {/* Cierres anteriores y ganancias: solo la dueña (el servidor no se los da a recepción). */}
+        {resumen && rol === 'duena' && (
           <aside className="caja-col" aria-label="Cierres anteriores">
             <h2 className="caja-titulo">Últimos cierres</h2>
             {cierres.length === 0 ? (

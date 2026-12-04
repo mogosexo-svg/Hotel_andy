@@ -41,12 +41,13 @@ export interface Resumen {
   llegadas_hoy: Movimiento[];
   salidas_hoy: Movimiento[];
   insumos_bajos: Insumo[];
-  dinero_mes_centavos: number;
+  /** null para quien no es la dueña: el dinero es solo suyo (lo decide el servidor). */
+  dinero_mes_centavos: number | null;
 }
 export type FilaIngreso = Database['public']['Functions']['ocupacion_ingresos']['Returns'][number];
 
 export function Inicio({ ir, porRevisar, cierre }: { ir: (p: Pagina) => void; porRevisar: number; cierre: string | null }) {
-  const { hotelId, nombre } = usePerfil();
+  const { hotelId, nombre, rol } = usePerfil();
   const { tick } = useCuartos();
   const [resumen, setResumen] = useState<Resumen | null>(null);
   const [serie, setSerie] = useState<FilaIngreso[] | null>(null);
@@ -56,13 +57,14 @@ export function Inicio({ ir, porRevisar, cierre }: { ir: (p: Pagina) => void; po
   const cargar = useCallback(async () => {
     const [r, s] = await Promise.all([
       supabase.rpc('resumen_inicio', { p_hotel: hotelId }),
-      supabase.rpc('ocupacion_ingresos', { p_hotel: hotelId, p_dias: 30 }),
+      // Ingresos: solo la dueña (el servidor lo niega a los demás).
+      rol === 'duena' ? supabase.rpc('ocupacion_ingresos', { p_hotel: hotelId, p_dias: 30 }) : Promise.resolve({ data: [], error: null }),
     ]);
     if (r.error || s.error) return setError(true);
     setError(false);
     setResumen(r.data as unknown as Resumen);
     setSerie(s.data ?? []);
-  }, [hotelId]);
+  }, [hotelId, rol]);
 
   useEffect(() => {
     void cargar().catch(() => setError(true));
@@ -172,7 +174,7 @@ function InicioDatos({ r, serie, ir, hoy, temporada, porRevisar, cierre }: { r: 
       <TarjetaPisos cuartos={cuartos} abrirCuarto={abrirCuarto} ir={ir} />
       <MedidorOcupacion pct={r.ocupacion_pct} ocupados={r.ocupados} total={r.cuartos} libres={libres} />
       <Fichas fichas={fichas} ir={ir} />
-      <TarjetaIngresos dias={dias} dineroMes={r.dinero_mes_centavos} />
+      {r.dinero_mes_centavos != null && <TarjetaIngresos dias={dias} dineroMes={r.dinero_mes_centavos} />}
 
       <div className="card b-card b-mov">
         <div className="mov">
@@ -208,7 +210,7 @@ function InicioDatos({ r, serie, ir, hoy, temporada, porRevisar, cierre }: { r: 
         </span>
       </button>
 
-      {!masNumeros ? (
+      {r.dinero_mes_centavos == null ? null : !masNumeros ? (
         <div className="b-masnum">
           <Boton variante="quiet" icono="tendencia" onClick={() => setMasNumeros(true)}>
             Ver más números del mes
