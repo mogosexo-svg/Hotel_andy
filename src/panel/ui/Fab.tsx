@@ -67,6 +67,7 @@ export function Fab({ acciones, onElegir }: { acciones: typeof ACCIONES_FAB; onE
         onClick={() => setAbierto((v) => !v)}
       >
         <Icon name="mas" size="lg" />
+        <span className="fab__txt">Acciones</span>
       </button>
     </div>
   );

@@ -22,6 +22,7 @@ export function ListaOcupadas({ onVerPisos }: { onVerPisos: () => void }) {
   if (lista.length === 0)
     return (
       <Aviso
+        foto="habitaciones"
         icono="cuartos"
         titulo="No hay habitaciones ocupadas"
         texto="Cuando alguien haga check-in, aparece aquí con lo que debe."

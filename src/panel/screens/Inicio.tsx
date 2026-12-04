@@ -8,6 +8,12 @@ import { nombreTurno } from './caja/logica';
 import { nivelStock } from '../lib/stock';
 import type { Pagina } from '../nav';
 import { Aviso, BarraStock, Boton, ErrorCarga, Skeleton } from '../ui/kit';
+import { paginasDe } from '../nav';
+import { pedirPestanaReservas } from '../data/reservas';
+import { TARJETAS_INICIO, frasesResumen, tarjetasInicio, type TarjetaId } from '../lib/inicio';
+import { TarjetaFoto } from '../ui/TarjetaFoto';
+import { Ayuda, Para } from '../ui/Ayuda';
+import type { IconoNombre } from '../ui/Icon';
 import { pedirAccionInsumos } from '../data/insumos';
 import { pedirVistaCuartos } from '../data/ocupadas';
 import { Icon } from '../ui/Icon';
@@ -46,7 +52,7 @@ export interface Resumen {
 export type FilaIngreso = Database['public']['Functions']['ocupacion_ingresos']['Returns'][number];
 
 export function Inicio({ ir, porRevisar, cierre }: { ir: (p: Pagina) => void; porRevisar: number; cierre: string | null }) {
-  const { hotelId, nombre } = usePerfil();
+  const { hotelId, nombre, rol } = usePerfil();
   const { tick } = useCuartos();
   const [resumen, setResumen] = useState<Resumen | null>(null);
   const [serie, setSerie] = useState<FilaIngreso[] | null>(null);
@@ -82,26 +88,59 @@ export function Inicio({ ir, porRevisar, cierre }: { ir: (p: Pagina) => void; po
   const hoy = hoyEC();
   const primer = nombre.split(' ')[0];
 
+  const paginas = paginasDe(rol).map((p) => p.id);
+  const tocar = (t: (typeof TARJETAS_INICIO)[number]) => {
+    if (t.id === 'vender') pedirAccionInsumos('venta');
+    else if (t.id === 'reserva') pedirPestanaReservas('nueva');
+    else if (t.id === 'cobrar') pedirPestanaReservas('cobrar');
+    ir(t.pagina);
+  };
+  const nota = (id: TarjetaId): string | undefined => {
+    if (!resumen) return undefined;
+    if (id === 'limpieza' && resumen.por_limpiar) return `${resumen.por_limpiar} por limpiar`;
+    if (id === 'insumos' && resumen.insumos_bajos.length) return `${resumen.insumos_bajos.length} se ${resumen.insumos_bajos.length === 1 ? 'está' : 'están'} acabando`;
+    if (id === 'caja' && cierre) return `Toca el de ${nombreTurno(cierre)}`;
+    if (id === 'habitaciones') return `${resumen.ocupados} ${resumen.ocupados === 1 ? 'ocupada' : 'ocupadas'}`;
+    return undefined;
+  };
+
   return (
     <section className="pantalla pantalla--inicio">
       <header className="pantalla__cab">
         <div>
-          <h1>
+          <p className="inicio-saludo">
             {saludo()}, {primer}
-          </h1>
-          <p className="pantalla__sub">Así está el hotel ahora</p>
+          </p>
+          <h1>¿Qué quieres hacer?</h1>
+          <Para pagina="inicio" />
         </div>
-        <Boton
-          icono="dinero"
-          onClick={() => {
-            pedirAccionInsumos('venta');
-            ir('inventario');
-          }}
-        >
-          Vender
-        </Boton>
+        <Ayuda pagina="inicio" titulo="Inicio" />
       </header>
 
+      {resumen && (
+        <ul className="frases" aria-label="El hotel hoy">
+          {frasesResumen({ llegan: resumen.llegadas_hoy.length, salen: resumen.salidas_hoy.length, ocupadas: resumen.ocupados, porLimpiar: resumen.por_limpiar }).map((f) => (
+            <li key={f.id} className={`frase frase--${f.id}`}>
+              <span className="frase__ico">
+                <Icon name={ICONO_FRASE[f.id] ?? 'inicio'} />
+              </span>
+              <span>
+                {f.antes}
+                <b>{f.n}</b>
+                {f.despues}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <nav className="acciones-foto" aria-label="¿Qué quieres hacer?">
+        {tarjetasInicio(paginas).map((t) => (
+          <TarjetaFoto key={t.id} foto={t.foto} icono={t.icono} texto={t.texto} nota={nota(t.id)} onClick={() => tocar(t)} />
+        ))}
+      </nav>
+
+      <h2 className="inicio-sub">Cómo está el hotel</h2>
       {error ? (
         <ErrorCarga onReintentar={() => void cargar()} />
       ) : !resumen || !serie ? (
@@ -112,6 +151,8 @@ export function Inicio({ ir, porRevisar, cierre }: { ir: (p: Pagina) => void; po
     </section>
   );
 }
+
+const ICONO_FRASE: Record<string, IconoNombre> = { llegan: 'llega', salen: 'sale', ocupadas: 'ocupado', limpiar: 'por_limpiar' };
 
 function InicioDatos({ r, serie, ir, hoy, temporada, porRevisar, cierre }: { r: Resumen; serie: FilaIngreso[]; ir: (p: Pagina) => void; hoy: string; temporada: string | null; porRevisar: number; cierre: string | null }) {
   const { cuartos, cuartoAbierto, abrirCuarto } = useCuartos();

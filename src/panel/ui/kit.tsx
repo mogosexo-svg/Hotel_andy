@@ -2,6 +2,8 @@ import { useCallback, useEffect, useId, useRef, useState, type ButtonHTMLAttribu
 import { Icon, type IconoNombre } from './Icon';
 import { ESTADOS, type Estado } from '../lib/estados';
 import { MARCA_MINIMO, type NivelStock } from '../lib/stock';
+import type { FotoClave } from '../fotos';
+import { Foto } from './Foto';
 
 /* ---------- Botón ---------- */
 interface BtnProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -97,15 +99,23 @@ export function Aviso({
   texto,
   accion,
   error,
+  foto,
 }: {
   icono: IconoNombre;
+  /** Estado vacío con una foto real del hotel arriba. */
+  foto?: FotoClave;
   titulo: string;
   texto?: string;
   accion?: { texto: string; onClick: () => void; icono?: IconoNombre };
   error?: boolean;
 }) {
   return (
-    <div className={`aviso ${error ? 'aviso--error' : ''}`} role={error ? 'alert' : undefined}>
+    <div className={`aviso ${error ? 'aviso--error' : ''} ${foto ? 'aviso--foto' : ''}`} role={error ? 'alert' : undefined}>
+      {foto && (
+        <div className="aviso__foto">
+          <Foto clave={foto} sizes="20rem" />
+        </div>
+      )}
       <div className="aviso__ico">
         <Icon name={icono} size="lg" />
       </div>

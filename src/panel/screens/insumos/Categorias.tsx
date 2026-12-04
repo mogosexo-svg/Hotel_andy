@@ -154,15 +154,19 @@ export function Categorias({ api, onCerrar }: { api: InsumosApi; onCerrar: () =>
               <span className="ins-cat__acc">
                 <button type="button" className="icono-btn" aria-label={`Subir ${c.nombre}`} disabled={i === 0} onClick={() => void api.ordenarCategoria(c.id, -1)}>
                   <Icon name="sale" />
+                  Subir
                 </button>
                 <button type="button" className="icono-btn" aria-label={`Bajar ${c.nombre}`} disabled={i === cats.length - 1} onClick={() => void api.ordenarCategoria(c.id, 1)}>
                   <Icon name="llega" />
+                  Bajar
                 </button>
                 <button type="button" className="icono-btn" aria-label={`Editar ${c.nombre}`} onClick={() => abrir(c)}>
                   <Icon name="editar" />
+                  Editar
                 </button>
                 <button type="button" className="icono-btn ins-cat__borrar" aria-label={`Borrar ${c.nombre}`} onClick={() => void borrar(c)}>
                   <Icon name="cerrar" />
+                  Borrar
                 </button>
               </span>
             </li>

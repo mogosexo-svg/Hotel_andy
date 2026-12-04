@@ -145,6 +145,7 @@ export function CargarFactura({ api, proveedores, inicial, onListo, onCancelar }
                   {lineas.length > 1 && (
                     <button type="button" className="icono-btn" aria-label={`Quitar la línea ${i + 1}`} onClick={() => setLineas((ls) => ls.filter((x) => x.k !== l.k))}>
                       <Icon name="cerrar" />
+                      Quitar
                     </button>
                   )}
                 </div>

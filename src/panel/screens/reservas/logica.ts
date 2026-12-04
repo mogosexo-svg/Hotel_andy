@@ -155,6 +155,13 @@ export function validarReserva(b: BorradorReserva, hoy: string): string | null {
   return null;
 }
 
+/** Nueva reserva paso a paso: 0 fechas, 1 habitación y personas, 2 huésped. Solo revisa lo que ya se pidió. */
+export function validarPaso(paso: number, b: BorradorReserva, hoy: string): string | null {
+  if (paso === 0) return validarReserva({ ...b, habitacionId: 'x', personas: 1, maxPersonas: 0, hayHuesped: true }, hoy);
+  if (paso === 1) return validarReserva({ ...b, hayHuesped: true }, hoy);
+  return validarReserva(b, hoy);
+}
+
 export { sinTildes } from '../../lib/format';
 
 /* ---------- Por cobrar ---------- */

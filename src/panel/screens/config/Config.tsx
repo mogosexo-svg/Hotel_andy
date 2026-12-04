@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Ayuda, Para } from '../../ui/Ayuda';
 import '../../styles/config.css';
 import { usePerfil } from '../../data/sesion';
 import { Aviso } from '../../ui/kit';
@@ -28,8 +29,12 @@ export function Config() {
   return (
     <section className="pantalla">
       <header className="pantalla__cab">
-        <h1>Ajustes del hotel</h1>
-        <p className="pantalla__sub">Cada cambio se guarda al momento y puedes deshacerlo.</p>
+        <div>
+          <h1>Ajustes del hotel</h1>
+          <Para pagina="config" />
+          <p className="pantalla__sub">Cada cambio se guarda al momento y puedes deshacerlo.</p>
+        </div>
+        <Ayuda pagina="config" titulo="Ajustes" />
       </header>
 
       <div className="cfg">

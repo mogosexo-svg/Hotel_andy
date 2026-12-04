@@ -24,5 +24,13 @@ Mirada rápida a Cloudbeds, Little Hotelier, Mews y a guías de dashboards opera
 5. Navegación: orden por uso; "Cuartos" pasa a "Habitaciones" en toda la pantalla; "Más" avisa si hay pendientes escondidos.
 6. Hoja de una habitación ocupada: la tarjeta "Quién está" reemplaza tres filas sueltas y deja el pago y la cuenta a un toque.
 
+## Panel fácil (dic 2026, pedido del cliente)
+"Que hasta un niño entienda el funcionamiento, sin quitar nada; más animado, con fotos." Se cambió la presentación, no la lógica ni las llamadas a datos.
+- **Inicio = "¿Qué quieres hacer?"**: 7 tarjetas con foto real del hotel, dibujo y palabra (Vender, Nueva reserva, Por cobrar, Cerrar caja, Habitaciones, Limpieza, Insumos) y arriba el día en frases ("Hoy llega **1** huésped"). El tablero anterior sigue debajo, en "Cómo está el hotel". Cada rol ve solo sus tarjetas (`lib/inicio.ts`).
+- **Paso a paso** (`ui/Asistente.tsx`): Nueva reserva (4 pasos), Registrar pago (3) y Cerrar caja (3), con "Paso 1 de 3: pregunta", Atrás/Siguiente grandes y pantalla de éxito con check que se dibuja (`ui/Exito.tsx`).
+- **Ayuda a la vista**: cada pantalla dice en una frase para qué sirve y tiene "? Ayuda" con 2 o 3 pasos con foto o dibujo (`lib/ayuda.ts`). Estados vacíos con foto.
+- **Más grande**: cuerpo 19 px, botones de 48 px y 56 px para la acción principal; ningún botón queda solo con ícono (salvo cerrar y los − / + de cantidades, que llevan número al lado).
+- **Fotos**: la página `/panel` las pasa por `astro:assets` (`getImage`, webp de 360 y 720 px, 7 a 45 KB) y se las da a la isla React como props; el panel las pinta con `srcset` y `loading="lazy"`. Mismo pipeline que la web, sin trabajo en el navegador ni archivos duplicados en el repo. Cuál foto va en cada tarjeta: `src/panel/fotos.ts`.
+
 ## Fuentes
 Cloudbeds Help Center (Dashboard; Quick Actions en el calendario nuevo; Daily Operations Guide), Little Hotelier (Front Desk), Mews (blog de recepción en hoteles pequeños), Zonal PMS (check-in con motivo del bloqueo), Domo (dashboards operativos).

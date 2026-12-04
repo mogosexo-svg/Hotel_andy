@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Ayuda, Para } from '../ui/Ayuda';
 import '../styles/insumos.css';
 import { tomarAccionInsumos, useInsumos, type Prod } from '../data/insumos';
 import { esBajo } from '../lib/stock';
@@ -89,6 +90,7 @@ export function Inventario() {
       <header className="pantalla__cab">
         <div>
           <h1>Insumos</h1>
+          <Para pagina="inventario" />
           <p className="pantalla__sub">
             {prods === null
               ? 'Contando…'
@@ -99,6 +101,7 @@ export function Inventario() {
                   : 'Nada se está acabando'}
           </p>
         </div>
+        <Ayuda pagina="inventario" titulo="Insumos" />
       </header>
 
       <div className="ins-acciones-cab">
@@ -147,7 +150,7 @@ export function Inventario() {
             <Skeleton h="5.5rem" r="14px" />
           </div>
         ) : prods.length === 0 ? (
-          <Aviso icono="inventario" titulo="Todavía no hay productos" texto="Crea el primero, o carga una compra desde la factura y créalos ahí mismo." accion={{ texto: 'Nuevo producto', onClick: () => setForm({}), icono: 'mas' }} />
+          <Aviso foto="insumos" icono="inventario" titulo="Todavía no hay productos" texto="Crea el primero, o carga una compra desde la factura y créalos ahí mismo." accion={{ texto: 'Nuevo producto', onClick: () => setForm({}), icono: 'mas' }} />
         ) : (
           <>
             <div className="ins-buscar">

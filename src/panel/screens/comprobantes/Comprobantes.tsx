@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type SyntheticEvent } from 'react';
+import { Ayuda, Para } from '../../ui/Ayuda';
 import '../../styles/comprobantes.css';
 import { usePerfil } from '../../data/sesion';
 import { useCuartos } from '../../data/cuartos';
@@ -30,10 +31,14 @@ export function Comprobantes({ datos }: { datos: Datos }) {
   return (
     <section className="pantalla pantalla--comp">
       <header className="pantalla__cab">
-        <h1>Comprobantes por revisar</h1>
-        <p className="pantalla__sub">
-          {lista.length === 0 ? 'Aquí llegan las fotos de los anticipos que mandan por WhatsApp' : lista.length === 1 ? 'Hay 1 foto esperando tu revisión' : `Hay ${lista.length} fotos esperando tu revisión`}
-        </p>
+        <div>
+          <h1>Comprobantes por revisar</h1>
+          <Para pagina="comprobantes" />
+          <p className="pantalla__sub">
+            {lista.length === 0 ? 'Aquí llegan las fotos de los anticipos que mandan por WhatsApp' : lista.length === 1 ? 'Hay 1 foto esperando tu revisión' : `Hay ${lista.length} fotos esperando tu revisión`}
+          </p>
+        </div>
+        <Ayuda pagina="comprobantes" titulo="Pagos" />
       </header>
 
       {error && lista.length === 0 ? (
@@ -44,7 +49,7 @@ export function Comprobantes({ datos }: { datos: Datos }) {
           <Skeleton h="16rem" r="22px" />
         </div>
       ) : lista.length === 0 ? (
-        <Aviso icono="libre" titulo="Todo al día" texto="No hay comprobantes por revisar. Cuando un huésped mande su anticipo, aparece aquí al instante." />
+        <Aviso foto="terraza" icono="libre" titulo="Todo al día" texto="No hay comprobantes por revisar. Cuando un huésped mande su anticipo, aparece aquí al instante." />
       ) : (
         <ul className="comp-lista">
           {lista.map((c) => (

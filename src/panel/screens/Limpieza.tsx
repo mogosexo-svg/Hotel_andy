@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Ayuda, Para } from '../ui/Ayuda';
 import { supabase } from '../../lib/supabase';
 import type { Database } from '../../lib/database.types';
 import { useCuartos } from '../data/cuartos';
@@ -59,6 +60,7 @@ export function Limpieza() {
       <header className="pantalla__cab">
         <div>
           <h1>{rol === 'limpieza' ? `Hola, ${nombre.split(' ')[0]}` : 'Limpieza'}</h1>
+          <Para pagina="limpieza" />
           <p className="pantalla__sub">
             {filas === null && !error
               ? 'Buscando tus habitaciones…'
@@ -67,6 +69,7 @@ export function Limpieza() {
                 : `${porLimpiar} por limpiar${limpiando ? ` · ${limpiando} limpiando` : ''}`}
           </p>
         </div>
+        <Ayuda pagina="limpieza" titulo="Limpieza" />
       </header>
 
       {error ? (
@@ -77,7 +80,7 @@ export function Limpieza() {
           <Skeleton h="11rem" r="20px" />
         </div>
       ) : items.length === 0 ? (
-        <Aviso icono="libre" titulo="Todo está limpio" texto="Cuando alguien haga check-out, la habitación aparece aquí al instante." />
+        <Aviso foto="limpieza" icono="libre" titulo="Todo está limpio" texto="Cuando alguien haga check-out, la habitación aparece aquí al instante." />
       ) : (
         <ul className="limpieza-lista" ref={listaRef}>
           {items.map(({ f, c }, i) => {

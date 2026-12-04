@@ -39,6 +39,7 @@ export function CuadreDia({ cuadre, onVender }: { cuadre: (fecha: string) => Pro
     <div className="ins-fecha">
       <button type="button" className="icono-btn" aria-label="Día anterior" onClick={() => setFecha(mueve(fecha, -1))}>
         <Icon name="atras" />
+        Anterior
       </button>
       <label className="ins-fecha__centro">
         <span className="sr-only">Día del cuadre</span>
@@ -46,6 +47,7 @@ export function CuadreDia({ cuadre, onVender }: { cuadre: (fecha: string) => Pro
         <input type="date" className="ins-fecha__input" max={hoy} value={fecha} onChange={(e) => e.target.value && setFecha(e.target.value)} />
       </label>
       <button type="button" className="icono-btn" aria-label="Día siguiente" disabled={esHoy} onClick={() => setFecha(mueve(fecha, 1))}>
+        Siguiente
         <Icon name="siguiente" />
       </button>
       {!esHoy && (
