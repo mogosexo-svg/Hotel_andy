@@ -1,4 +1,5 @@
 import { useCallback, useState, type ReactNode } from 'react';
+import { Ayuda, Para } from '../../ui/Ayuda';
 import '../../styles/caja.css';
 import '../../styles/insumos.css';
 import { usePerfil } from '../../data/sesion';
@@ -9,6 +10,9 @@ import { Boton, ErrorCarga, Hoja, Skeleton } from '../../ui/kit';
 import { Icon } from '../../ui/Icon';
 import { useToast } from '../../ui/Toast';
 import { Salidas } from './Salidas';
+import { Asistente } from '../../ui/Asistente';
+import { Exito } from '../../ui/Exito';
+import { esUltimoPaso, pasoAnterior, siguientePaso } from '../../lib/pasos';
 import { HojaReporte } from './Reporte';
 import { montoEditable } from '../comprobantes/logica';
 import { desdeTexto, enlaceWhatsApp, estadoDiferencia, nombreTurno, quienCerro, textoSiguiente, tituloTurno, trozosMensaje, type EstadoCaja } from './logica';
@@ -182,7 +186,7 @@ export function Caja() {
       </div>
     );
   else if (hecho)
-    cuerpo = <Exito cierre={hecho} onListo={() => setHecho(null)} onReporte={() => pedirReporte('Reporte de ventas', () => cargarReporteCierre(hotelId, hecho.id))} />;
+    cuerpo = <ExitoCaja cierre={hecho} onListo={() => setHecho(null)} onReporte={() => pedirReporte('Reporte de ventas', () => cargarReporteCierre(hotelId, hecho.id))} />;
   else if (resumen.cerrado)
     cuerpo = <Cerrada resumen={resumen} onSalidas={refrescar} onReporte={() => pedirReporte('Reporte de ventas', () => cargarReporteCaja(hotelId))} />;
   else
@@ -205,6 +209,7 @@ export function Caja() {
       <header className="pantalla__cab">
         <div>
           <h1>Caja</h1>
+          <Para pagina="caja" />
           <p className="pantalla__sub">{sub}</p>
         </div>
         {permiso === 'default' && (
@@ -217,6 +222,7 @@ export function Caja() {
             <Icon name="check" size="sm" /> Te avisamos en este dispositivo
           </p>
         )}
+        <Ayuda pagina="caja" titulo="Caja" />
       </header>
 
       <div className="caja">
@@ -279,11 +285,14 @@ export function Caja() {
   );
 }
 
+const PASOS_CAJA = ['Revisa lo que entró', '¿Cuánto efectivo hay en la caja?', '¿Quieres anotar algo?'];
+
 function Contar({ resumen, hotelId, onCerrado, onSalidas, onReporte }: { resumen: ResumenCaja; hotelId: string; onCerrado: (c: Cierre) => void; onSalidas: () => void; onReporte: () => void }) {
   const [texto, setTexto] = useState('');
   const [nota, setNota] = useState('');
   const [error, setError] = useState('');
   const [enviando, setEnviando] = useState(false);
+  const [paso, setPaso] = useState(0);
   const contado = montoEditable(texto);
   const raro = texto.trim() !== '' && contado === null;
 
@@ -296,69 +305,99 @@ function Contar({ resumen, hotelId, onCerrado, onSalidas, onReporte }: { resumen
     if (r.ok) onCerrado(r.cierre);
     else setError(r.mensaje);
   };
+  const avanzar = () => {
+    if (paso === 1 && contado === null) return setError('Escribe cuánto efectivo hay en la caja, por ejemplo 25 o 25,50.');
+    setError('');
+    if (esUltimoPaso(paso, PASOS_CAJA.length)) return void cerrar();
+    setPaso(siguientePaso(paso, PASOS_CAJA.length));
+  };
 
   return (
-    <>
-      <Entrada resumen={resumen} titulo={tituloTurno(resumen.turno, resumen.hora)} sub={`Cuenta lo que entró ${desdeTexto(resumen.desde)}`} onReporte={onReporte} />
-      <TarjetaSalidas resumen={resumen} onSalidas={onSalidas} />
-
-      <form
-        className="card caja-contar"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void cerrar();
+    <div className="caja-asis">
+      <Asistente
+        pasos={PASOS_CAJA}
+        paso={paso}
+        error={error}
+        onSiguiente={avanzar}
+        onAtras={() => {
+          setError('');
+          setPaso(pasoAnterior(paso));
         }}
+        final={{ texto: 'Cerrar caja', icono: 'caja', cargando: enviando, disabled: contado === null }}
       >
-        <div className="campo">
-          <label htmlFor="caja-efectivo">¿Cuánto efectivo hay en la caja?</label>
-          <div className="caja-monto">
-            <span aria-hidden="true">$</span>
-            <input id="caja-efectivo" className="input" inputMode="decimal" autoComplete="off" placeholder="0" value={texto} onChange={(e) => setTexto(e.target.value)} aria-describedby="caja-dif" />
-          </div>
-        </div>
-        <div id="caja-dif" className="caja-dif-fila" aria-live="polite">
-          {contado !== null ? (
-            <>
-              <ChipDif dif={contado - resumen.efectivo_centavos} grande />
-              <span className="caja-dif-fila__sub">Debería haber {dinero(resumen.efectivo_centavos)} en efectivo</span>
-            </>
-          ) : (
-            <span className="caja-dif-fila__sub">{raro ? 'Escribe solo números, como 25 o 25,50' : `Debería haber ${dinero(resumen.efectivo_centavos)} en efectivo`}</span>
-          )}
-        </div>
-        <div className="campo">
-          <label htmlFor="caja-nota">Nota (opcional)</label>
-          <textarea id="caja-nota" className="input rv-notas" maxLength={200} value={nota} onChange={(e) => setNota(e.target.value)} />
-        </div>
-        {error && (
-          <p className="campo__error" role="alert">
-            {error}
-          </p>
+        {paso === 0 && (
+          <>
+            <p className="asis__intro">Mira lo que entró en este turno. Si falta anotar ventas o contar el inventario, hazlo antes de seguir.</p>
+            <Entrada resumen={resumen} titulo={tituloTurno(resumen.turno, resumen.hora)} sub={`Cuenta lo que entró ${desdeTexto(resumen.desde)}`} onReporte={onReporte} />
+            <TarjetaSalidas resumen={resumen} onSalidas={onSalidas} />
+          </>
         )}
-        <Boton type="submit" huge block cargando={enviando} icono="caja" disabled={contado === null}>
-          Cerrar caja
-        </Boton>
-      </form>
-    </>
+        {paso === 1 && (
+          <div className="card caja-contar">
+            <div className="campo">
+              <label htmlFor="caja-efectivo">Cuenta los billetes y monedas, y escribe el total</label>
+              <div className="caja-monto">
+                <span aria-hidden="true">$</span>
+                <input
+                  id="caja-efectivo"
+                  className="input"
+                  inputMode="decimal"
+                  autoComplete="off"
+                  placeholder="0"
+                  value={texto}
+                  onChange={(e) => setTexto(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && avanzar()}
+                  aria-describedby="caja-dif"
+                />
+              </div>
+            </div>
+            <div id="caja-dif" className="caja-dif-fila" aria-live="polite">
+              {contado !== null ? (
+                <>
+                  <ChipDif dif={contado - resumen.efectivo_centavos} grande />
+                  <span className="caja-dif-fila__sub">Debería haber {dinero(resumen.efectivo_centavos)} en efectivo</span>
+                </>
+              ) : (
+                <span className="caja-dif-fila__sub">{raro ? 'Escribe solo números, como 25 o 25,50' : `Debería haber ${dinero(resumen.efectivo_centavos)} en efectivo`}</span>
+              )}
+            </div>
+          </div>
+        )}
+        {paso === 2 && (
+          <div className="card caja-contar">
+            {contado !== null && (
+              <p className="asis__resumen">
+                <Icon name="caja" />
+                <span>
+                  Contaste <b>{dinero(contado)}</b> en efectivo.
+                </span>
+                <ChipDif dif={contado - resumen.efectivo_centavos} />
+              </p>
+            )}
+            <div className="campo">
+              <label htmlFor="caja-nota">Nota (opcional): por ejemplo, por qué falta o sobra</label>
+              <textarea id="caja-nota" className="input rv-notas" maxLength={200} value={nota} onChange={(e) => setNota(e.target.value)} />
+            </div>
+          </div>
+        )}
+      </Asistente>
+    </div>
   );
 }
 
-function Exito({ cierre, onListo, onReporte }: { cierre: Cierre; onListo: () => void; onReporte: () => void }) {
+function ExitoCaja({ cierre, onListo, onReporte }: { cierre: Cierre; onListo: () => void; onReporte: () => void }) {
   return (
-    <article className="card caja-exito" role="status">
-      <span className="caja-exito__ico">
-        <Icon name="libre" size="lg" />
-      </span>
-      <h2>Listo, cerraste la caja de {nombreTurno(cierre.turno)}</h2>
-      <p className="caja-exito__sub">Este es el resumen. Mándalo por WhatsApp para que quede registrado.</p>
-      <Burbuja mensaje={cierre.mensaje} />
-      <AccionesMensaje mensaje={cierre.mensaje} />
-      <Boton variante="quiet" block icono="factura" onClick={onReporte}>
-        Ver reporte
-      </Boton>
-      <Boton variante="ghost" block onClick={onListo}>
-        Listo
-      </Boton>
+    <article className="card caja-exito">
+      <Exito titulo={`¡Listo! Cerraste la caja de ${nombreTurno(cierre.turno)}`} texto="Este es el resumen. Mándalo por WhatsApp para que quede registrado.">
+        <Burbuja mensaje={cierre.mensaje} />
+        <AccionesMensaje mensaje={cierre.mensaje} />
+        <Boton variante="quiet" block icono="factura" onClick={onReporte}>
+          Ver reporte
+        </Boton>
+        <Boton variante="ghost" block icono="check" onClick={onListo}>
+          Listo
+        </Boton>
+      </Exito>
     </article>
   );
 }

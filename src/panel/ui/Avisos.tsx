@@ -38,6 +38,7 @@ export function Avisos({ avisos }: { avisos: AvisoItem[] }) {
         onClick={() => setAbierto((v) => !v)}
       >
         <Icon name="campana" />
+        <span className="campana__txt">Avisos</span>
         {total > 0 && <span className="campana__n">{total > 99 ? '99+' : total}</span>}
       </button>
       {abierto && (

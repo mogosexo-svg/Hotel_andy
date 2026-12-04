@@ -1,5 +1,15 @@
 ---
+import { getImage } from 'astro:assets';
 import App from '../../panel/App';
+import { FOTOS_PANEL, type FotosPanel } from '../../panel/fotos';
+import { foto } from '../../components/web/fotos';
+
+// Fotos del panel: el build las pasa a webp de 360 y 720 px (mismo pipeline que la web) y la isla React recibe solo las URLs.
+const fotos: FotosPanel = {};
+for (const [clave, nombre] of Object.entries(FOTOS_PANEL)) {
+  const img = await getImage({ src: foto(nombre).img, widths: [360, 720], format: 'webp', quality: 72 });
+  fotos[clave as keyof FotosPanel] = { src: img.src, srcSet: img.srcSet.attribute };
+}
 ---
 
 <!doctype html>
@@ -12,6 +22,6 @@ import App from '../../panel/App';
     <title>Panel · Hotel Andy</title>
   </head>
   <body style="margin:0;background:#ffffff">
-    <App client:only="react" />
+    <App client:only="react" fotos={fotos} />
   </body>
 </html>

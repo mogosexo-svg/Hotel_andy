@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { anticipoSugerido, barra, canalDe, cuentaAtras, diasEntre, diaCorto, enRangos, esFinde, libresPorNoche, montoACentavos, movimientos, rangoDias, sumarDias, tramo, validarReserva, saldoReserva, ordenPorCobrar, emailValido, normalizarEmail, destinoCobro, marcaItem, sePuedeQuitar, hayPendientes, pendientesDe, resumenCuenta, pendientesConsumos, type ItemCuenta } from './logica';
+import { anticipoSugerido, barra, canalDe, cuentaAtras, diasEntre, diaCorto, enRangos, esFinde, libresPorNoche, montoACentavos, movimientos, rangoDias, sumarDias, tramo, validarReserva, validarPaso, saldoReserva, ordenPorCobrar, emailValido, normalizarEmail, destinoCobro, marcaItem, sePuedeQuitar, hayPendientes, pendientesDe, resumenCuenta, pendientesConsumos, type ItemCuenta } from './logica';
 
 describe('fechas', () => {
   it('suma y resta días cruzando mes y año', () => {
@@ -185,5 +185,22 @@ describe('cuenta tipo factura', () => {
     expect(destinoCobro({ total: 5000, pagado: 5000, pendientes: 750 })).toBe('cobrar');
     expect(destinoCobro({ total: 5000, pagado: 2000, pendientes: 750 })).toBe('cuenta');
     expect(destinoCobro({ total: 5000, pagado: 2000, pendientes: 0 })).toBe('pago');
+  });
+});
+
+describe('validarPaso', () => {
+  const hoy = '2026-12-04';
+  const b = { entrada: '2026-12-05', salida: '2026-12-07', habitacionId: null, personas: 2, maxPersonas: 0, hayHuesped: false };
+  it('paso 1 solo mira las fechas', () => {
+    expect(validarPaso(0, b, hoy)).toBeNull();
+    expect(validarPaso(0, { ...b, salida: '2026-12-05' }, hoy)).toMatch(/salida/);
+  });
+  it('paso 2 pide la habitación y respeta el cupo', () => {
+    expect(validarPaso(1, b, hoy)).toBe('Elige una habitación.');
+    expect(validarPaso(1, { ...b, habitacionId: 'h1', maxPersonas: 1 }, hoy)).toMatch(/máximo 1/);
+    expect(validarPaso(1, { ...b, habitacionId: 'h1' }, hoy)).toBeNull();
+  });
+  it('paso 3 pide el huésped', () => {
+    expect(validarPaso(2, { ...b, habitacionId: 'h1' }, hoy)).toMatch(/huésped/);
   });
 });

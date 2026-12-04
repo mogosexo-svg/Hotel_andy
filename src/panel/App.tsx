@@ -29,15 +29,21 @@ import { useComprobantes } from './data/comprobantes';
 import { useAlertaCaja } from './data/caja';
 import { paginaDeHash, paginasDe, type Pagina } from './nav';
 import { ROL_PALABRA } from './lib/estados';
+import type { FotosPanel } from './fotos';
+import { FotosProvider } from './ui/Foto';
+// Al final: lo fácil (letra grande, icono + palabra) manda sobre los estilos de cada pantalla.
+import './styles/facil.css';
 
-export default function App() {
+export default function App({ fotos = {} }: { fotos?: FotosPanel }) {
   return (
     <div className="panel">
-      <ToastProvider>
-        <SesionProvider>
-          <Puerta />
-        </SesionProvider>
-      </ToastProvider>
+      <FotosProvider fotos={fotos}>
+        <ToastProvider>
+          <SesionProvider>
+            <Puerta />
+          </SesionProvider>
+        </ToastProvider>
+      </FotosProvider>
     </div>
   );
 }
@@ -295,6 +301,7 @@ function Shell() {
           {gestiona && (
             <button type="button" className="buscador" onClick={() => setPaleta(true)} aria-label="Buscar una habitación o ir a una sección">
               <Icon name="buscar" size="sm" />
+              <span className="buscador__corto">Buscar</span>
               <span className="buscador__txt">Buscar una habitación o una sección</span>
               <kbd>Ctrl K</kbd>
             </button>
@@ -312,6 +319,7 @@ function Shell() {
             </div>
             <button type="button" className={`icono-btn barra-sup__salir ${solo ? 'is-fija' : ''}`} onClick={() => void salir()} aria-label="Salir">
               <Icon name="salir" />
+              <span className="barra-sup__salir-txt">Salir</span>
             </button>
           </div>
         </header>

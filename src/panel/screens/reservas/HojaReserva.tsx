@@ -10,6 +10,9 @@ import { FormSalida } from '../HojaCuarto';
 import { anticipoSugerido, centavosATexto, cuentaAtras, diasEntre, fuenteTexto, montoACentavos, sumarDias } from './logica';
 import { Cuenta } from './Cuenta';
 import { ChipReserva, Pasos, useAhora } from './piezas';
+import { Asistente } from '../../ui/Asistente';
+import { Exito } from '../../ui/Exito';
+import { esUltimoPaso, pasoAnterior, siguientePaso } from '../../lib/pasos';
 
 type Vista = 'menu' | 'cuenta' | 'pago' | 'mover' | 'editar' | 'cancelar' | 'salida';
 
@@ -281,16 +284,24 @@ export function HojaReserva({ id, cuartos, reservas, parchar, refrescar, onCerra
   );
 }
 
-/* ---------- Pago ---------- */
+/* ---------- Pago (paso a paso) ---------- */
+const PASOS_PAGO = ['¿Cuánto pagó?', '¿Cómo pagó?', '¿Tienes la foto del comprobante?'];
+const MEDIOS = [
+  ['transferencia', 'Transferencia', 'transferencia'],
+  ['efectivo', 'Efectivo', 'dinero'],
+  ['tarjeta', 'Tarjeta', 'tarjeta'],
+] as const;
+
 function FormPago({ r, cuenta, onAtras, onHecho }: { r: ReservaVista; cuenta: CuentaReserva | null; onAtras: () => void; onHecho: () => void }) {
   const ops = useOperaciones();
-  const toast = useToast();
   const [pct, setPct] = useState(50);
   const [texto, setTexto] = useState('');
   const [medio, setMedio] = useState<'efectivo' | 'transferencia' | 'tarjeta'>('transferencia');
   const [foto, setFoto] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
+  const [paso, setPaso] = useState(0);
+  const [hecho, setHecho] = useState<{ monto: number; fotoFallo: boolean } | null>(null);
 
   useEffect(() => {
     void ops.anticipoPorcentaje().then(setPct);
@@ -309,83 +320,108 @@ function FormPago({ r, cuenta, onAtras, onHecho }: { r: ReservaVista; cuenta: Cu
   async function enviar(e: { preventDefault(): void }) {
     e.preventDefault();
     const c = montoACentavos(texto);
-    if (!c) return setError('Escribe cuánto pagó, por ejemplo 40 o 40,50.');
+    if (!c) {
+      setPaso(0);
+      return setError('Escribe cuánto pagó, por ejemplo 40 o 40,50.');
+    }
     setError(null);
+    if (!esUltimoPaso(paso, PASOS_PAGO.length)) return setPaso(siguientePaso(paso, PASOS_PAGO.length));
     setEnviando(true);
     const res = await ops.pagar(r.id, c, medio, foto);
     setEnviando(false);
     if (!res.ok) return setError(res.mensaje);
-    toast.avisar(
-      `Pago de ${dinero(c)} registrado${r.estado === 'prereserva' ? '. La reserva quedó confirmada' : ''}${res.valor.fotoFallo ? '. La foto no se pudo subir' : ''}`,
-    );
-    onHecho();
+    setHecho({ monto: c, fotoFallo: res.valor.fotoFallo });
   }
+
+  if (hecho)
+    return (
+      <Exito
+        titulo="¡Pago registrado!"
+        texto={
+          <>
+            Recibiste <b>{dinero(hecho.monto)}</b> por {medio === 'efectivo' ? 'efectivo' : medio === 'tarjeta' ? 'tarjeta' : 'transferencia'}.
+            {r.estado === 'prereserva' && ' La reserva quedó confirmada.'}
+            {hecho.fotoFallo && ' La foto no se pudo subir.'}
+          </>
+        }
+      >
+        <p className="exito__que">¿Qué sigue? Ya queda sumado en la caja del turno.</p>
+        <Boton huge icono="check" onClick={onHecho}>
+          Listo
+        </Boton>
+      </Exito>
+    );
 
   return (
     <form className="pila" onSubmit={(e) => void enviar(e)} noValidate>
-      {total == null ? (
-        <p className="hoja__aviso">El total todavía está por definir, así que escribe el monto que recibiste.</p>
-      ) : (
-        <p className="hoja__aviso">
-          Total {dinero(total)}. Ya pagó {dinero(pagado)}. Falta {dinero(saldo)}.
-        </p>
-      )}
-      <div className="campo">
-        <label htmlFor="rv-monto">Monto recibido (dólares)</label>
-        <div className="rv-dinero">
-          <span aria-hidden="true">$</span>
-          <input id="rv-monto" className="input" inputMode="decimal" autoComplete="off" value={texto} onChange={(e) => setTexto(e.target.value)} />
-        </div>
-        <div className="rv-atajos">
-          {sugerido != null && (
-            <button type="button" className="filtro" onClick={() => setTexto(centavosATexto(sugerido))}>
-              Anticipo {pct} %: {dinero(sugerido)}
-            </button>
-          )}
-          {saldo != null && saldo > 0 && (
-            <button type="button" className="filtro" onClick={() => setTexto(centavosATexto(saldo))}>
-              Todo lo que falta: {dinero(saldo)}
-            </button>
-          )}
-        </div>
-      </div>
-      <fieldset className="opciones">
-        <legend className="campo__etiqueta">¿Cómo pagó?</legend>
-        {(
-          [
-            ['transferencia', 'Transferencia'],
-            ['efectivo', 'Efectivo'],
-            ['tarjeta', 'Tarjeta'],
-          ] as const
-        ).map(([v, t]) => (
-          <label key={v} className={`opcion ${medio === v ? 'is-on' : ''}`}>
-            <input type="radio" name="medio-pago" checked={medio === v} onChange={() => setMedio(v)} />
-            <span>{t}</span>
-            {medio === v && <Icon name="check" size="sm" />}
-          </label>
-        ))}
-      </fieldset>
-      <div className="campo">
-        <span className="campo__etiqueta">Foto del comprobante (si la tienes)</span>
-        <label className="foto">
-          <Icon name="foto" />
-          <span>{foto ? foto.name : 'Tomar o elegir una foto'}</span>
-          <input type="file" accept="image/*,application/pdf" className="sr-only" onChange={(e) => setFoto(e.target.files?.[0] ?? null)} />
-        </label>
-      </div>
-      {error && (
-        <p className="campo__error" role="alert">
-          {error}
-        </p>
-      )}
-      <div className="hoja__acciones">
-        <Boton type="submit" huge icono="dinero" cargando={enviando}>
-          Registrar pago
-        </Boton>
-        <Boton variante="quiet" onClick={onAtras}>
-          Volver
-        </Boton>
-      </div>
+      <Asistente
+        pasos={PASOS_PAGO}
+        paso={paso}
+        error={error}
+        volver
+        onAtras={() => (paso === 0 ? onAtras() : setPaso(pasoAnterior(paso)))}
+        final={{ texto: 'Registrar pago', icono: 'dinero', cargando: enviando }}
+      >
+        {paso === 0 && (
+          <>
+            {total == null ? (
+              <p className="hoja__aviso">El total todavía está por definir, así que escribe el monto que recibiste.</p>
+            ) : (
+              <p className="hoja__aviso">
+                Total {dinero(total)}. Ya pagó {dinero(pagado)}. <b>Falta {dinero(saldo)}</b>.
+              </p>
+            )}
+            <div className="campo">
+              <label htmlFor="rv-monto">Monto recibido (dólares)</label>
+              <div className="rv-dinero">
+                <span aria-hidden="true">$</span>
+                <input id="rv-monto" className="input" inputMode="decimal" autoComplete="off" value={texto} onChange={(e) => setTexto(e.target.value)} />
+              </div>
+              <div className="rv-atajos">
+                {sugerido != null && (
+                  <button type="button" className="filtro" onClick={() => setTexto(centavosATexto(sugerido))}>
+                    <Icon name="dinero" size="sm" /> Anticipo {pct} %: {dinero(sugerido)}
+                  </button>
+                )}
+                {saldo != null && saldo > 0 && (
+                  <button type="button" className="filtro" onClick={() => setTexto(centavosATexto(saldo))}>
+                    <Icon name="check" size="sm" /> Todo lo que falta: {dinero(saldo)}
+                  </button>
+                )}
+              </div>
+            </div>
+          </>
+        )}
+        {paso === 1 && (
+          <fieldset className="opciones medios">
+            <legend className="sr-only">¿Cómo pagó?</legend>
+            {MEDIOS.map(([v, t, ico]) => (
+              <label key={v} className={`opcion medio ${medio === v ? 'is-on' : ''}`}>
+                <input type="radio" name="medio-pago" checked={medio === v} onChange={() => setMedio(v)} />
+                <Icon name={ico} size="lg" />
+                <span>{t}</span>
+                {medio === v && <Icon name="check" size="sm" />}
+              </label>
+            ))}
+          </fieldset>
+        )}
+        {paso === 2 && (
+          <div className="campo">
+            <span className="campo__etiqueta">Si no la tienes, sigue sin foto.</span>
+            <label className="foto">
+              <Icon name="foto" />
+              <span>{foto ? foto.name : 'Tomar o elegir una foto'}</span>
+              <input type="file" accept="image/*,application/pdf" className="sr-only" onChange={(e) => setFoto(e.target.files?.[0] ?? null)} />
+            </label>
+            <p className="asis__resumen">
+              <Icon name="dinero" />
+              <span>
+                Vas a registrar <b>{dinero(montoACentavos(texto) ?? 0)}</b> por {medio}.
+              </span>
+            </p>
+          </div>
+        )}
+      </Asistente>
     </form>
   );
 }

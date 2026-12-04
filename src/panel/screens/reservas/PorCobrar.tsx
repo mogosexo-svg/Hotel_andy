@@ -33,6 +33,7 @@ export function PorCobrar({
   if (lista.length === 0)
     return (
       <Aviso
+        foto="cobrar"
         icono="check"
         titulo="Nadie debe nada"
         texto="Todas las reservas están al día. Cuando alguien tenga saldo, aparece aquí."

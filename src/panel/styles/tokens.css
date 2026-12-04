@@ -59,11 +59,12 @@
   /* Tipografía: serif display para titulares y cifras; sans legible para todo lo demás */
   --font: 'Manrope Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-display: 'Instrument Serif', 'Iowan Old Style', Georgia, serif;
-  --t-base: 1.125rem; /* 18 px: mínimo del cuerpo */
-  --t-sm: 1rem; /* 16 px: solo etiquetas secundarias y datos densos */
-  --t-lg: 1.375rem;
-  --t-xl: 1.75rem;
-  --t-2xl: 2.25rem;
+  --t-base: 1.1875rem; /* 19 px: cuerpo (la dueña lee sin lentes) */
+  --t-sm: 1.0625rem; /* 17 px: solo etiquetas secundarias y datos densos */
+  --t-lg: 1.5rem;
+  --t-xl: 1.875rem;
+  --t-2xl: 2.5rem;
+  --t-pregunta: 1.625rem; /* la pregunta de cada paso */
   --t-num: 2.5rem; /* cifras: sans, tabulares, sobrias */
   --t-label: 0.875rem; /* etiquetas en mayúsculas espaciadas (decorativas; el dato va a 16+) */
 
@@ -82,9 +83,9 @@
   --r-md: 14px;
   --r-lg: 22px;
   --r-hoja: 26px;
-  --touch: 3rem; /* 48 px */
-  --h-btn: 2.75rem; /* 44 px: alto del botón estándar (mínimo táctil) */
-  --h-btn-grande: 3.25rem; /* 52 px: acción principal de una hoja */
+  --touch: 3.25rem; /* 52 px */
+  --h-btn: 3rem; /* 48 px: alto del botón estándar */
+  --h-btn-grande: 3.5rem; /* 56 px: la acción principal de cada pantalla */
   --r-btn: var(--r-md);
   --press: 0.97; /* escala al presionar cualquier control */
   --sombra-btn: inset 0 1px 0 rgb(255 255 255 / 0.14), 0 1px 2px rgb(10 27 46 / 0.12);
@@ -100,6 +101,16 @@
   --d-1: 150ms;
   --d-2: 250ms;
   --d-3: 400ms;
+  --d-4: 450ms; /* solo celebraciones: el check que se dibuja */
+  --escalonado: 50ms; /* entre tarjetas de una cuadrícula */
+
+  /* Tarjetas con foto (Inicio) y pasos */
+  --foto-alto: 8.5rem;
+  --foto-alto-grande: 11rem;
+  --velo-foto: linear-gradient(180deg, rgb(10 27 46 / 0) 45%, rgb(10 27 46 / 0.28));
+  --exito-tam: 6rem;
+  --ok: var(--libre);
+  --ok-tinte: var(--libre-tinte);
 
   --nav-h: 4.5rem;
   --side-w: 6.5rem;
@@ -118,6 +129,8 @@
   :root {
     --gutter: 2.5rem;
     --t-num: 2.75rem;
-    --t-2xl: 2.75rem;
+    --t-2xl: 3rem;
+    --foto-alto: 10rem;
+    --foto-alto-grande: 12.5rem;
   }
 }

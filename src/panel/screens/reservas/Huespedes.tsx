@@ -56,7 +56,7 @@ export function Huespedes({ onNueva, onAbrirReserva }: { onNueva: (i: Inicio) =>
         q ? (
           <Aviso icono="buscar" titulo="No encontramos a nadie con eso" texto="Revisa cómo está escrito o prueba con el teléfono." accion={{ texto: 'Borrar la búsqueda', onClick: () => setQ('') }} />
         ) : (
-          <Aviso icono="huespedes" titulo="Todavía no hay huéspedes" texto="Se guardan solos cuando haces una reserva." accion={{ texto: 'Hacer una reserva', onClick: () => onNueva({}), icono: 'mas' }} />
+          <Aviso foto="reserva" icono="huespedes" titulo="Todavía no hay huéspedes" texto="Se guardan solos cuando haces una reserva." accion={{ texto: 'Hacer una reserva', onClick: () => onNueva({}), icono: 'mas' }} />
         )
       ) : (
         <>
