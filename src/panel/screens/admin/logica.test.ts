@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { desbloqueoVigente, diasDelRango, errorRango, fraseDiferencias, rangoPeriodo } from './logica';
+import { diasDelRango, errorRango, fraseDiferencias, rangoPeriodo } from './logica';
 
 describe('rangoPeriodo', () => {
   // 2026-12-04 es viernes
@@ -27,15 +27,6 @@ describe('errorRango', () => {
     expect(diasDelRango('2026-01-01', '2026-12-31')).toBe(365);
     expect(errorRango('2026-01-01', '2027-01-02')).toMatch(/366/);
     expect(errorRango('2026-01-01', '2026-12-31')).toBeNull();
-  });
-});
-
-describe('desbloqueoVigente', () => {
-  const t = 1_000_000;
-  it('vale 10 minutos y luego se bloquea', () => {
-    expect(desbloqueoVigente(null, t)).toBe(false);
-    expect(desbloqueoVigente(t, t + 9 * 60_000 + 59_000)).toBe(true);
-    expect(desbloqueoVigente(t, t + 10 * 60_000)).toBe(false);
   });
 });
 

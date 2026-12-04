@@ -22,6 +22,11 @@ const ROLES: { valor: Rol; titulo: string; texto: string }[] = [
     titulo: 'Limpieza',
     texto: 'Solo ve las habitaciones que le toca limpiar.',
   },
+  {
+    valor: 'finanzas',
+    titulo: 'Finanzas',
+    texto: 'Finanzas: solo ve el dinero (cierres, ingresos y gastos). No puede tocar reservas ni habitaciones.',
+  },
 ];
 
 export function Usuarios() {

@@ -3,7 +3,7 @@ import { supabase } from '../../lib/supabase';
 import type { Tables } from '../../lib/database.types';
 import { usePerfil } from './sesion';
 import { hoyEC } from '../lib/format';
-import type { Estado } from '../lib/estados';
+import { opera, type Estado } from '../lib/estados';
 
 export interface Cuarto {
   id: string;
@@ -50,7 +50,7 @@ const Ctx = createContext<CuartosCtx | null>(null);
 
 export function CuartosProvider({ children }: { children: ReactNode }) {
   const { hotelId, rol } = usePerfil();
-  const gestiona = rol !== 'limpieza';
+  const gestiona = opera(rol);
   const [cuartos, setCuartos] = useState<Cuarto[]>([]);
   const [reservas, setReservas] = useState<ReservaCuarto[]>([]);
   const [pulsos, setPulsos] = useState<ReadonlySet<string>>(new Set());

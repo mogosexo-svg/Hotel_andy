@@ -18,10 +18,13 @@ interface Resultado {
 /** Ctrl+K: busca cuartos y salta a cualquier pantalla. */
 export function Paleta({
   paginas,
+  soloNavegar = false,
   onIr,
   onCerrar,
 }: {
   paginas: { id: Pagina; texto: string; icono: IconoNombre }[];
+  /** Finanzas: solo salta entre sus pantallas, sin habitaciones ni acciones de operación. */
+  soloNavegar?: boolean;
   onIr: (p: Pagina) => void;
   onCerrar: () => void;
 }) {
@@ -36,7 +39,7 @@ export function Paleta({
     const pag: Resultado[] = paginas
       .filter((p) => !n || sinTildes(p.texto).includes(n))
       .map((p) => ({ id: `p-${p.id}`, icono: p.icono, texto: `Ir a ${p.texto}`, ir: () => onIr(p.id) }));
-    const cu: Resultado[] = (n
+    const cu: Resultado[] = (n && !soloNavegar
       ? cuartos.filter((c) => sinTildes(`${c.numero} ${c.tipo} ${ESTADOS[c.estado].palabra} piso ${c.piso}`).includes(n))
       : []
     )
@@ -51,14 +54,14 @@ export function Paleta({
           abrirCuarto(c.id);
         },
       }));
-    const ins: Resultado[] = paginas.some((p) => p.id === 'inventario')
+    const ins: Resultado[] = !soloNavegar && paginas.some((p) => p.id === 'inventario')
       ? [
           { id: 'a-venta', icono: 'dinero' as IconoNombre, texto: 'Registrar una venta', ir: () => (onIr('inventario'), pedirAccionInsumos('venta')) },
           { id: 'a-compra', icono: 'factura' as IconoNombre, texto: 'Cargar compra desde la factura', ir: () => (onIr('inventario'), pedirAccionInsumos('compra')) },
         ].filter((a) => !n || sinTildes(a.texto).includes(n))
       : [];
     return [...cu, ...ins, ...pag];
-  }, [q, cuartos, paginas, onIr, abrirCuarto]);
+  }, [q, cuartos, paginas, soloNavegar, onIr, abrirCuarto]);
 
   function elegir(r: Resultado | undefined) {
     if (!r) return;
@@ -74,7 +77,7 @@ export function Paleta({
           <input
             ref={input}
             value={q}
-            placeholder="Busca una habitación (204, triple, por limpiar) o una pantalla"
+            placeholder={soloNavegar ? 'Escribe a qué pantalla quieres ir' : 'Busca una habitación (204, triple, por limpiar) o una pantalla'}
             aria-label="Buscar"
             role="combobox"
             aria-expanded="true"

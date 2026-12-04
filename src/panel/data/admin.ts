@@ -27,7 +27,7 @@ export interface ResumenAdmin {
   ocupacion_promedio_pct: number;
 }
 
-/** El dinero de un período (solo la dueña: el servidor se lo niega a los demás). `rango` null = todavía no es válido. */
+/** El dinero de un período (dueña y finanzas: el servidor se lo niega a los demás). `rango` null = todavía no es válido. */
 export function useResumenAdmin(rango: { desde: string; hasta: string } | null) {
   const { hotelId } = usePerfil();
   const [datos, setDatos] = useState<ResumenAdmin | null>(null);
@@ -50,16 +50,4 @@ export function useResumenAdmin(rango: { desde: string; hasta: string } | null) 
     };
   }, [hotelId, desde, hasta, intento]);
   return { datos, error, recargar: () => setIntento((n) => n + 1) };
-}
-
-/** Verifica la contraseña de quien ya tiene la sesión abierta. Nunca la guarda ni la registra. */
-export async function verificarContrasena(email: string, password: string): Promise<'ok' | 'mal' | 'red'> {
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
-  if (!error) return 'ok';
-  return error.status === 400 || error.status === 401 || /invalid login/i.test(error.message) ? 'mal' : 'red';
-}
-
-export async function emailDeSesion(): Promise<string | null> {
-  const { data } = await supabase.auth.getSession();
-  return data.session?.user.email ?? null;
 }

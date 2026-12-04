@@ -26,10 +26,11 @@ import { Config } from './screens/config/Config';
 import { Comprobantes } from './screens/comprobantes/Comprobantes';
 import { Caja } from './screens/caja/Caja';
 import { Admin } from './screens/admin/Admin';
+import { Gastos } from './screens/gastos/Gastos';
 import { useComprobantes } from './data/comprobantes';
 import { useAlertaCaja } from './data/caja';
-import { paginaDeHash, paginasDe, type Pagina } from './nav';
-import { ROL_PALABRA } from './lib/estados';
+import { paginaDeHash, paginaInicial, paginasDe, type Pagina } from './nav';
+import { opera, ROL_PALABRA } from './lib/estados';
 import type { FotosPanel } from './fotos';
 import { FotosProvider } from './ui/Foto';
 // Al final: lo fácil (letra grande, icono + palabra) manda sobre los estilos de cada pantalla.
@@ -171,7 +172,12 @@ function Shell() {
   }, [pagina]);
 
   useEffect(() => {
-    const onHash = () => mover(paginaDeHash(window.location.hash, perfil.rol));
+    const onHash = () => {
+      const p = paginaDeHash(window.location.hash, perfil.rol);
+      // A mano en la barra: si esa dirección no le toca a este rol, se corrige aunque ya esté en esa pantalla.
+      if (window.location.hash !== `#/${p}`) window.history.replaceState(null, '', `#/${p}`);
+      mover(p);
+    };
     window.addEventListener('popstate', onHash);
     return () => window.removeEventListener('popstate', onHash);
   }, [perfil.rol, mover]);
@@ -188,7 +194,8 @@ function Shell() {
     return () => document.removeEventListener('keydown', onKey);
   }, [perfil.rol]);
 
-  const gestiona = perfil.rol !== 'limpieza';
+  const gestiona = opera(perfil.rol);
+  const inicio = paginaInicial(perfil.rol);
   const porLimpiar = cuartos.filter((c) => c.estado === 'por_limpiar').length;
   const stockBajo = useStockBajo(perfil.hotelId, tick, gestiona);
   const comprobantes = useComprobantes(gestiona);
@@ -206,7 +213,8 @@ function Shell() {
       : []),
   ];
   const solo = paginas.length === 1;
-  const volver = paginas.some((p) => p.id === 'inicio') && (pagina !== 'inicio' || detalle);
+  // "Volver al inicio" lleva a la primera pantalla de cada rol (finanzas: Administración).
+  const volver = perfil.rol === 'finanzas' ? pagina !== inicio : paginas.some((p) => p.id === 'inicio') && (pagina !== 'inicio' || detalle);
   // En móvil caben 5 pestañas con toques de 48 px: con más, 4 principales + "Más".
   const principales = paginas.length > 5 ? 4 : paginas.length;
   const extras = paginas.slice(principales);
@@ -318,22 +326,22 @@ function Shell() {
           </p>
           {volver && (
             <a
-              href="#/inicio"
+              href={`#/${inicio}`}
               className="volver-inicio"
               onClick={(e) => {
                 e.preventDefault();
-                ir('inicio');
+                ir(inicio);
               }}
             >
               <Icon name="inicio" />
               Volver al inicio
             </a>
           )}
-          {gestiona && (
-            <button type="button" className="buscador" onClick={() => setPaleta(true)} aria-label="Buscar una habitación o ir a una sección">
+          {(gestiona || perfil.rol === 'finanzas') && (
+            <button type="button" className="buscador" onClick={() => setPaleta(true)} aria-label={gestiona ? 'Buscar una habitación o ir a una sección' : 'Ir a una sección'}>
               <Icon name="buscar" size="sm" />
               <span className="buscador__corto">Buscar</span>
-              <span className="buscador__txt">Buscar una habitación o una sección</span>
+              <span className="buscador__txt">{gestiona ? 'Buscar una habitación o una sección' : 'Ir a una sección'}</span>
               <kbd>Ctrl K</kbd>
             </button>
           )}
@@ -362,6 +370,7 @@ function Shell() {
         {pagina === 'comprobantes' && <Comprobantes datos={comprobantes} />}
         {pagina === 'caja' && <Caja ir={ir} />}
         {pagina === 'admin' && <Admin ir={ir} />}
+        {pagina === 'gastos' && <Gastos />}
         {pagina === 'limpieza' && <Limpieza />}
         {pagina === 'inventario' && <Inventario key={remonta} />}
         {pagina === 'config' && <Config />}
@@ -395,6 +404,7 @@ function Shell() {
       {paleta && (
         <Paleta
           paginas={paginas}
+          soloNavegar={!gestiona}
           onIr={(p) => {
             ir(p);
             if (p !== 'cuartos') abrirCuarto(null);

@@ -50,11 +50,18 @@ export const AYUDA: Record<Pagina, { para: string; pasos: PasoAyuda[] }> = {
     ],
   },
   admin: {
-    para: 'Aquí ves el dinero del hotel: lo que entró, lo que falta cobrar y los cierres de caja. Es solo para ti.',
+    para: 'Aquí ves el dinero del hotel: lo que entró, lo que falta cobrar y los cierres de caja.',
     pasos: [
-      { texto: 'Escribe tu contraseña otra vez para abrir. Se cierra sola si no tocas nada por 10 minutos.', icono: 'candado' },
       { texto: 'Elige el período: hoy, esta semana, este mes o unas fechas que tú escojas.', icono: 'calendario' },
       { texto: 'Toca un cierre de caja para ver su reporte completo e imprimirlo.', icono: 'factura' },
+    ],
+  },
+  gastos: {
+    para: 'Aquí ves en qué se gasta el dinero del hotel y cuánto quedó después de pagar todo.',
+    pasos: [
+      { texto: 'Arriba ves cuánto entró, cuánto se gastó y cuánto quedó. Elige el período con los botones.', icono: 'tendencia' },
+      { texto: 'Toca una categoría para ver solo esos gastos. Si te equivocaste en uno, tócalo y anúlalo con el motivo.', icono: 'factura' },
+      { texto: 'Para anotar un gasto nuevo, toca "Registrar gasto" y responde las preguntas una por una. La foto del recibo es opcional.', icono: 'foto', foto: 'cobrar' },
     ],
   },
   inventario: {

@@ -1,7 +1,7 @@
 import type { Rol } from './lib/estados';
 import type { IconoNombre } from './ui/Icon';
 
-export type Pagina = 'inicio' | 'cuartos' | 'reservas' | 'comprobantes' | 'caja' | 'limpieza' | 'inventario' | 'admin' | 'config';
+export type Pagina = 'inicio' | 'cuartos' | 'reservas' | 'comprobantes' | 'caja' | 'limpieza' | 'inventario' | 'admin' | 'gastos' | 'config';
 
 /** Orden = lo que más se usa primero: en el celular las 4 primeras van en la barra y el resto en "Más". */
 export const PAGINAS: { id: Pagina; texto: string; icono: IconoNombre; roles: Rol[] }[] = [
@@ -12,14 +12,15 @@ export const PAGINAS: { id: Pagina; texto: string; icono: IconoNombre; roles: Ro
   { id: 'comprobantes', texto: 'Pagos', icono: 'factura', roles: ['duena', 'recepcion'] },
   { id: 'inventario', texto: 'Insumos', icono: 'inventario', roles: ['duena', 'recepcion'] },
   { id: 'limpieza', texto: 'Limpieza', icono: 'limpiando', roles: ['duena', 'recepcion', 'limpieza'] },
-  { id: 'admin', texto: 'Administración', icono: 'candado', roles: ['duena'] },
+  { id: 'admin', texto: 'Administración', icono: 'tendencia', roles: ['duena', 'finanzas'] },
+  { id: 'gastos', texto: 'Gastos', icono: 'dinero', roles: ['duena', 'finanzas'] },
   { id: 'config', texto: 'Ajustes', icono: 'ajustes', roles: ['duena'] },
 ];
 
 export const paginasDe = (rol: Rol) => PAGINAS.filter((p) => p.roles.includes(rol));
 
 /** Pantalla inicial: lo que cada rol necesita primero. */
-export const paginaInicial = (rol: Rol): Pagina => (rol === 'limpieza' ? 'limpieza' : rol === 'recepcion' ? 'cuartos' : 'inicio');
+export const paginaInicial = (rol: Rol): Pagina => (rol === 'limpieza' ? 'limpieza' : rol === 'recepcion' ? 'cuartos' : rol === 'finanzas' ? 'admin' : 'inicio');
 
 export function paginaDeHash(hash: string, rol: Rol): Pagina {
   const id = hash.replace(/^#\/?/, '') as Pagina;

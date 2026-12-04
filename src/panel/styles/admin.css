@@ -1,39 +1,4 @@
-/* Administración: el dinero, solo para la dueña. Cifras grandes, frases simples. */
-.adm-candado {
-  display: grid;
-  justify-items: center;
-  gap: var(--s-4);
-  max-width: 28rem;
-  margin: var(--s-6) auto 0;
-  padding: var(--s-6) var(--s-5);
-  text-align: center;
-}
-.adm-candado h1 {
-  font-family: var(--font-display);
-  font-size: var(--t-2xl);
-  font-weight: 400;
-  line-height: 1.05;
-}
-.adm-candado p {
-  color: var(--ink-2);
-}
-.adm-candado__ico {
-  display: grid;
-  place-items: center;
-  width: 4.5rem;
-  height: 4.5rem;
-  border-radius: 50%;
-  background: var(--brand-soft);
-  color: var(--brand);
-}
-.adm-candado__campo {
-  display: grid;
-  gap: var(--s-2);
-  width: 100%;
-  text-align: left;
-  font-weight: 650;
-}
-.adm-candado__campo input,
+/* Administración: el dinero (dueña y finanzas). Cifras grandes, frases simples. */
 .adm-fechas input {
   width: 100%;
   min-height: var(--touch);
@@ -44,10 +9,6 @@
   color: var(--ink);
   font: inherit;
 }
-.adm-candado__campo input[aria-invalid='true'] {
-  border-color: var(--ocupado);
-}
-.adm-candado .adm-candado__error,
 .adm-fechas__error {
   display: flex;
   align-items: center;
@@ -214,4 +175,57 @@
   .adm-dos {
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   }
+}
+
+/* Tarjeta "Gastos del período" que lleva a la página Gastos */
+.adm-gastos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3) var(--s-5);
+  width: 100%;
+  padding: var(--s-4) var(--s-5);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.adm-gastos__ico {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+.adm-gastos__txt {
+  display: grid;
+  gap: 0.1rem;
+}
+.adm-gastos__txt small {
+  display: flex;
+  align-items: center;
+  gap: var(--s-1);
+  color: var(--ink-2);
+  font-size: var(--t-base);
+  font-weight: 650;
+}
+.adm-gastos__txt b {
+  font-size: var(--t-xl);
+  font-variant-numeric: tabular-nums;
+  font-weight: 750;
+  line-height: 1.1;
+}
+.adm-gastos--mal small,
+.adm-gastos--mal b {
+  color: var(--ocupado-tinta);
+}
+.adm-gastos__ver {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  margin-left: auto;
+  color: var(--brand);
+  font-weight: 700;
 }

@@ -238,7 +238,7 @@ export function Caja({ ir }: { ir: (p: Pagina) => void }) {
                 ))}
               </ul>
             )}
-            <Boton variante="quiet" block icono="candado" onClick={() => ir('admin')}>
+            <Boton variante="quiet" block icono="tendencia" onClick={() => ir('admin')}>
               Ver todo en Administración
             </Boton>
           </aside>

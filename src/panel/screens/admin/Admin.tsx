@@ -1,12 +1,14 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import '../../styles/caja.css';
 import '../../styles/insumos.css';
 import '../../styles/admin.css';
 import { usePerfil } from '../../data/sesion';
-import { emailDeSesion, useResumenAdmin, verificarContrasena, type ResumenAdmin } from '../../data/admin';
+import { useResumenAdmin, type ResumenAdmin } from '../../data/admin';
+import { useGastosResumen, type GastosResumen } from '../../data/gastos';
 import { cargarReporteCierre, useCuadre, type ReporteVista } from '../../data/caja';
 import { pedirPestanaReservas } from '../../data/reservas';
 import { dinero, fechaCorta, hoyEC } from '../../lib/format';
+import { resultadoVista } from '../gastos/logica';
 import type { Pagina } from '../../nav';
 import { Ayuda, Para } from '../../ui/Ayuda';
 import { Icon, type IconoNombre } from '../../ui/Icon';
@@ -16,103 +18,18 @@ import { ChipDif } from '../caja/ChipDif';
 import { nombreTurno } from '../caja/logica';
 import { HojaReporte } from '../caja/Reporte';
 import { GraficoDinero } from './GraficoDinero';
-import { desbloqueoVigente, errorRango, fraseDiferencias, MINUTOS_DESBLOQUEO, PERIODOS, rangoPeriodo, type Periodo } from './logica';
-
-// El desbloqueo vive solo en memoria: recargar la página o cerrar la pestaña lo borra.
-let actividad: { userId: string; t: number } | null = null;
-const vigente = (userId: string) => actividad?.userId === userId && desbloqueoVigente(actividad.t, Date.now());
-const tocar = (userId: string) => void (actividad = { userId, t: Date.now() });
+import { fraseDiferencias } from './logica';
+import { SelectorPeriodo, usePeriodo } from './Periodo';
 
 export function Admin({ ir }: { ir: (p: Pagina) => void }) {
-  const { userId } = usePerfil();
-  const [abierto, setAbierto] = useState(() => vigente(userId));
-  const bloquear = useCallback(() => {
-    actividad = null;
-    setAbierto(false);
-  }, []);
-
-  if (!abierto)
-    return (
-      <Candado
-        onAbrir={() => {
-          tocar(userId);
-          setAbierto(true);
-        }}
-      />
-    );
-  return <Contenido userId={userId} ir={ir} onBloquear={bloquear} />;
-}
-
-function Candado({ onAbrir }: { onAbrir: () => void }) {
-  const [clave, setClave] = useState('');
-  const [msg, setMsg] = useState<string | null>(null);
-  const [revisando, setRevisando] = useState(false);
-
-  const enviar = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!clave || revisando) return;
-    setRevisando(true);
-    setMsg(null);
-    const email = await emailDeSesion();
-    const r = email ? await verificarContrasena(email, clave) : 'red';
-    setClave('');
-    setRevisando(false);
-    if (r === 'ok') return onAbrir();
-    setMsg(r === 'mal' ? 'Esa contraseña no es correcta' : 'No pudimos revisarla. Mira tu señal e intenta otra vez.');
-  };
-
-  return (
-    <section className="pantalla pantalla--admin">
-      <form className="card adm-candado" onSubmit={(e) => void enviar(e)}>
-        <span className="adm-candado__ico" aria-hidden="true">
-          <Icon name="candado" size="lg" />
-        </span>
-        <h1>Administración</h1>
-        <p>Para ver el dinero, escribe tu contraseña otra vez</p>
-        <label className="adm-candado__campo">
-          <span>Tu contraseña</span>
-          <input type="password" autoComplete="current-password" value={clave} onChange={(e) => setClave(e.target.value)} aria-invalid={msg ? true : undefined} aria-describedby={msg ? 'adm-error' : undefined} autoFocus />
-        </label>
-        {msg && (
-          <p className="adm-candado__error" id="adm-error" role="alert">
-            <Icon name="alerta" size="sm" /> {msg}
-          </p>
-        )}
-        <Boton type="submit" huge block icono="candado" cargando={revisando} disabled={!clave}>
-          Abrir
-        </Boton>
-      </form>
-    </section>
-  );
-}
-
-function Contenido({ userId, ir, onBloquear }: { userId: string; ir: (p: Pagina) => void; onBloquear: () => void }) {
-  const { hotelId } = usePerfil();
-  const hoy = hoyEC();
-  const [periodo, setPeriodo] = useState<Periodo>('mes');
-  const [desde, setDesde] = useState(hoy.slice(0, 8) + '01');
-  const [hasta, setHasta] = useState(hoy);
+  const { hotelId, rol } = usePerfil();
+  const per = usePeriodo();
+  const { rango } = per;
   const [reporte, setReporte] = useState<{ titulo: string; cargar: () => Promise<ReporteVista> } | null>(null);
   const cuadre = useCuadre();
 
-  // Cualquier toque cuenta como actividad; sin toques, a los 10 minutos se bloquea sola.
-  useEffect(() => {
-    const marca = () => tocar(userId);
-    const revisar = () => !vigente(userId) && onBloquear();
-    const eventos = ['pointerdown', 'keydown', 'scroll'] as const;
-    eventos.forEach((e) => document.addEventListener(e, marca, { passive: true, capture: true }));
-    document.addEventListener('visibilitychange', revisar);
-    const t = window.setInterval(revisar, 15_000);
-    return () => {
-      eventos.forEach((e) => document.removeEventListener(e, marca, { capture: true }));
-      document.removeEventListener('visibilitychange', revisar);
-      window.clearInterval(t);
-    };
-  }, [userId, onBloquear]);
-
-  const errFechas = periodo === 'fechas' ? errorRango(desde, hasta) : null;
-  const rango = periodo === 'fechas' ? (errFechas ? null : { desde, hasta }) : rangoPeriodo(periodo, hoy);
   const { datos, error, recargar } = useResumenAdmin(rango);
+  const gastos = useGastosResumen(rango);
 
   return (
     <section className="pantalla pantalla--admin">
@@ -120,41 +37,13 @@ function Contenido({ userId, ir, onBloquear }: { userId: string; ir: (p: Pagina)
         <div>
           <h1>Administración</h1>
           <Para pagina="admin" />
-          <p className="pantalla__sub">Se cierra sola si no tocas nada por {MINUTOS_DESBLOQUEO} minutos.</p>
         </div>
         <div className="adm-cab__acc">
-          <Boton variante="ghost" icono="candado" onClick={onBloquear}>
-            Bloquear ahora
-          </Boton>
           <Ayuda pagina="admin" titulo="Administración" />
         </div>
       </header>
 
-      <div className="adm-periodo" role="group" aria-label="Período">
-        {PERIODOS.map((p) => (
-          <button key={p.id} type="button" className="adm-chip" aria-pressed={periodo === p.id} onClick={() => setPeriodo(p.id)}>
-            {p.texto}
-          </button>
-        ))}
-      </div>
-      {periodo === 'fechas' && (
-        <div className="adm-fechas">
-          <label>
-            <span>Desde</span>
-            <input type="date" value={desde} max={hoy} onChange={(e) => setDesde(e.target.value)} />
-          </label>
-          <label>
-            <span>Hasta</span>
-            <input type="date" value={hasta} max={hoy} onChange={(e) => setHasta(e.target.value)} />
-          </label>
-          {errFechas && (
-            <p className="adm-fechas__error" role="alert">
-              <Icon name="alerta" size="sm" /> {errFechas}
-            </p>
-          )}
-        </div>
-      )}
-      {rango && <p className="adm-rango">{rango.desde === rango.hasta ? fechaCorta(rango.desde) : `${fechaCorta(rango.desde)} al ${fechaCorta(rango.hasta)}`}</p>}
+      <SelectorPeriodo p={per} />
 
       {error ? (
         <ErrorCarga onReintentar={recargar} texto={error} />
@@ -167,7 +56,7 @@ function Contenido({ userId, ir, onBloquear }: { userId: string; ir: (p: Pagina)
           </div>
         )
       ) : (
-        <Resumen d={datos} ir={ir} onReporte={(titulo, id) => setReporte({ titulo, cargar: () => cargarReporteCierre(hotelId, id) })} />
+        <Resumen d={datos} g={gastos.datos} ir={ir} puedeCobrar={rol === 'duena'} onReporte={(titulo, id) => setReporte({ titulo, cargar: () => cargarReporteCierre(hotelId, id) })} />
       )}
 
       <div className="card adm-bloque">
@@ -198,7 +87,31 @@ const MEDIO_FILA: { medio: 'efectivo' | 'transferencia' | 'tarjeta'; palabra: st
   { medio: 'tarjeta', palabra: 'Tarjeta', icono: 'tarjeta' },
 ];
 
-function Resumen({ d, ir, onReporte }: { d: ResumenAdmin; ir: (p: Pagina) => void; onReporte: (titulo: string, id: string) => void }) {
+function TarjetaGastos({ g, ir }: { g: GastosResumen; ir: (p: Pagina) => void }) {
+  const r = resultadoVista(g.resultado);
+  return (
+    <button type="button" className="card adm-gastos" onClick={() => ir('gastos')}>
+      <span className="adm-gastos__ico" aria-hidden="true">
+        <Icon name="dinero" />
+      </span>
+      <span className="adm-gastos__txt">
+        <small>Gastos del período</small>
+        <b>{dinero(r.gasto, true)}</b>
+      </span>
+      <span className={`adm-gastos__txt ${r.negativo ? 'adm-gastos--mal' : ''}`}>
+        <small>
+          {r.negativo && <Icon name="alerta" size="sm" />} {r.palabra}
+        </small>
+        <b>{dinero(r.monto, true)}</b>
+      </span>
+      <span className="adm-gastos__ver">
+        Ver los gastos <Icon name="siguiente" size="sm" />
+      </span>
+    </button>
+  );
+}
+
+function Resumen({ d, g, ir, puedeCobrar, onReporte }: { d: ResumenAdmin; g: GastosResumen | null; ir: (p: Pagina) => void; puedeCobrar: boolean; onReporte: (titulo: string, id: string) => void }) {
   const porMedio = (m: string) => d.ingresos.por_medio.find((x) => x.medio === m)?.total ?? 0;
   const debe = d.por_cobrar.reservas;
   return (
@@ -222,7 +135,7 @@ function Resumen({ d, ir, onReporte }: { d: ResumenAdmin; ir: (p: Pagina) => voi
           <p className="adm-cifra__nota">
             {debe === 0 ? 'Nadie debe nada hoy' : `${debe} ${debe === 1 ? 'reserva con saldo' : 'reservas con saldo'} (al día de hoy)`}
           </p>
-          {debe > 0 && (
+          {debe > 0 && puedeCobrar && (
             <Boton
               variante="quiet"
               icono="siguiente"
@@ -239,6 +152,8 @@ function Resumen({ d, ir, onReporte }: { d: ResumenAdmin; ir: (p: Pagina) => voi
           <p className="adm-cifra__nota">de las habitaciones, en estos días</p>
         </Cifra>
       </div>
+
+      {g && <TarjetaGastos g={g} ir={ir} />}
 
       <div className="adm-dos">
         <div className="card adm-bloque">

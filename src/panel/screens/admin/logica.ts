@@ -11,8 +11,6 @@ export const PERIODOS: { id: Periodo; texto: string }[] = [
 ];
 
 export const MAX_DIAS = 366;
-/** Minutos sin tocar nada tras los que Administración vuelve a pedir la contraseña. */
-export const MINUTOS_DESBLOQUEO = 10;
 
 const aFecha = (s: string) => new Date(s + 'T12:00:00Z');
 const aTexto = (d: Date) => d.toISOString().slice(0, 10);
@@ -41,9 +39,6 @@ export function errorRango(desde: string, hasta: string): string | null {
   if (diasDelRango(desde, hasta) > MAX_DIAS) return 'Elige un período de 366 días o menos.';
   return null;
 }
-
-/** El desbloqueo vale mientras no pasen los minutos de inactividad desde la última vez que se tocó algo. */
-export const desbloqueoVigente = (ultimo: number | null, ahora: number, minutos = MINUTOS_DESBLOQUEO) => ultimo != null && ahora - ultimo < minutos * 60_000;
 
 /** "En este período faltaron $X en N cierres" (y lo que sobró), o que todo cuadró. */
 export function fraseDiferencias(d: { faltante_total: number; sobrante_total: number; cierres_con_diferencia: number }, cierres: number): string {

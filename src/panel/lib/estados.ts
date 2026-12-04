@@ -46,4 +46,7 @@ export function accionesPara(estado: Estado, rol: Rol, ctx: ContextoCuarto): Acc
   return out;
 }
 
+/** Quien opera el hotel (reservas, caja, insumos). Finanzas solo mira el dinero y limpieza solo limpia. */
+export const opera = (rol: Rol) => rol === 'duena' || rol === 'recepcion';
+
 export const ROL_PALABRA: Record<Rol, string> = { duena: 'Dueña', recepcion: 'Recepción', limpieza: 'Limpieza', finanzas: 'Finanzas' };

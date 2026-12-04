@@ -1,6 +1,6 @@
 import type { IconoNombre } from '../ui/Icon';
 import type { Pagina } from '../nav';
-import type { Rol } from './estados';
+import { opera, type Rol } from './estados';
 
 export type AccionFab = 'venta' | 'reserva' | 'pago' | 'checkin' | 'caja';
 
@@ -14,6 +14,6 @@ export const ACCIONES_FAB: { id: AccionFab; texto: string; icono: IconoNombre; p
 
 /** Qué ofrece el "+" a cada rol: limpieza no vende, no cobra ni reserva, así que no lo ve. */
 export function accionesFab(rol: Rol, paginasPermitidas: Pagina[]) {
-  if (rol === 'limpieza') return [];
+  if (!opera(rol)) return [];
   return ACCIONES_FAB.filter((a) => paginasPermitidas.includes(a.pagina));
 }

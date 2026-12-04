@@ -14,6 +14,9 @@ describe('tarjetasInicio', () => {
   it('limpieza solo ve lo suyo', () => {
     expect(ids('limpieza')).toEqual(['limpieza']);
   });
+  it('finanzas no tiene tarjetas de operación', () => {
+    expect(tarjetasInicio(paginasDe('finanzas').map((p) => p.id))).toEqual([]);
+  });
 });
 
 describe('frasesResumen', () => {
