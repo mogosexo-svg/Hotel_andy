@@ -581,6 +581,66 @@ export type Database = {
           },
         ];
       };
+      gastos: {
+        Row: {
+          anulado_en: string | null;
+          anulado_por: string | null;
+          categoria: string;
+          comprobante_path: string | null;
+          concepto: string;
+          creado_en: string;
+          creado_por: string | null;
+          fecha: string;
+          hotel_id: string;
+          id: string;
+          medio: Database["public"]["Enums"]["medio_pago"] | null;
+          monto_centavos: number;
+          motivo_anulacion: string | null;
+          proveedor: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          anulado_en?: string | null;
+          anulado_por?: string | null;
+          categoria: string;
+          comprobante_path?: string | null;
+          concepto: string;
+          creado_en?: string;
+          creado_por?: string | null;
+          fecha: string;
+          hotel_id: string;
+          id?: string;
+          medio?: Database["public"]["Enums"]["medio_pago"] | null;
+          monto_centavos: number;
+          motivo_anulacion?: string | null;
+          proveedor?: string | null;
+        };
+        Update: {
+          anulado_en?: string | null;
+          anulado_por?: string | null;
+          categoria?: string;
+          comprobante_path?: string | null;
+          concepto?: string;
+          creado_en?: string;
+          creado_por?: string | null;
+          fecha?: string;
+          hotel_id?: string;
+          id?: string;
+          medio?: Database["public"]["Enums"]["medio_pago"] | null;
+          monto_centavos?: number;
+          motivo_anulacion?: string | null;
+          proveedor?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "gastos_hotel_id_fkey";
+            columns: ["hotel_id"];
+            isOneToOne: false;
+            referencedRelation: "hoteles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       habitaciones: {
         Row: {
           activa: boolean;
@@ -1494,6 +1554,10 @@ export type Database = {
         Args: { p_compra: string; p_motivo?: string };
         Returns: undefined;
       };
+      anular_gasto: {
+        Args: { p_gasto: string; p_motivo: string };
+        Returns: undefined;
+      };
       asociar_comprobante: {
         Args: { p_comprobante: string; p_reserva: string };
         Returns: undefined;
@@ -1627,6 +1691,10 @@ export type Database = {
       cuenta_reserva: { Args: { p_reserva: string }; Returns: Json };
       deshacer_limpieza: { Args: { p_habitacion: string }; Returns: undefined };
       empezar_limpieza: { Args: { p_habitacion: string }; Returns: undefined };
+      gastos_resumen: {
+        Args: { p_desde: string; p_hasta: string; p_hotel: string };
+        Returns: Json;
+      };
       guardar_horas_cierre: {
         Args: { p_hotel: string; p_noche: string; p_tarde: string };
         Returns: Json;
@@ -1691,6 +1759,19 @@ export type Database = {
         };
         Returns: string;
       };
+      registrar_gasto: {
+        Args: {
+          p_categoria: string;
+          p_comprobante_path?: string;
+          p_concepto: string;
+          p_fecha: string;
+          p_hotel: string;
+          p_medio?: Database["public"]["Enums"]["medio_pago"];
+          p_monto_centavos: number;
+          p_proveedor?: string;
+        };
+        Returns: string;
+      };
       registrar_pago: {
         Args: {
           p_comprobante_path?: string;
@@ -1727,7 +1808,7 @@ export type Database = {
         "whatsapp" | "telefono" | "web" | "booking" | "airbnb" | "walk_in";
       kit_por: "limpieza" | "persona";
       medio_pago: "efectivo" | "transferencia" | "tarjeta";
-      rol_usuario: "duena" | "recepcion" | "limpieza";
+      rol_usuario: "duena" | "recepcion" | "limpieza" | "finanzas";
       tipo_alerta:
         | "stock_bajo"
         | "por_limpiar"
@@ -1897,7 +1978,7 @@ export const Constants = {
       ],
       kit_por: ["limpieza", "persona"],
       medio_pago: ["efectivo", "transferencia", "tarjeta"],
-      rol_usuario: ["duena", "recepcion", "limpieza"],
+      rol_usuario: ["duena", "recepcion", "limpieza", "finanzas"],
       tipo_alerta: [
         "stock_bajo",
         "por_limpiar",

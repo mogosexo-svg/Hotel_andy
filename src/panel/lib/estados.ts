@@ -46,4 +46,4 @@ export function accionesPara(estado: Estado, rol: Rol, ctx: ContextoCuarto): Acc
   return out;
 }
 
-export const ROL_PALABRA: Record<Rol, string> = { duena: 'Dueña', recepcion: 'Recepción', limpieza: 'Limpieza' };
+export const ROL_PALABRA: Record<Rol, string> = { duena: 'Dueña', recepcion: 'Recepción', limpieza: 'Limpieza', finanzas: 'Finanzas' };
