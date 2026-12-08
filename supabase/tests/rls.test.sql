@@ -34,7 +34,7 @@ insert into mensajes_whatsapp (hotel_id, direccion, telefono, contenido) values 
 insert into conversaciones (hotel_id, telefono) values (:'hb', '+593990000000');
 insert into nfc_destinos (hotel_id, lugar, url) values (:'hb', 'piscina', 'https://example.com') returning id as nb \gset
 insert into nfc_toques (hotel_id, destino_id) values (:'hb', :'nb');
-insert into calendarios_ical (hotel_id, habitacion_id, canal) values (:'hb', :'rb', 'booking');
+-- calendarios_ical: se crean solos al insertar la habitación (trigger crear_calendarios).
 select recibir_comprobante(:'hb', '0990000000', :'hb' || '/comprobantes/b.jpg');
 select cerrar_caja(:'hb', 'tarde', 500, null);
 select registrar_gasto(:'hb', privado.hoy(), 'otros', 'Gasto B', 100);
