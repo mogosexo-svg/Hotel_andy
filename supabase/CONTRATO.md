@@ -159,7 +159,15 @@ Crea el usuario de Auth (correo confirmado) con su identidad de correo y lo vinc
 - `liberar-prereservas` cada 5 min → `privado.liberar_prereservas_vencidas()`.
 - ~~`consumo-diario`~~: quitado el 23 nov 2026 (`…20261123000300_salidas_turno.sql`); ya no hay descuentos automáticos.
 - `avisar-cierres-caja` cada 5 min → `privado.avisar_cierres_caja()` (migración `…20261123000100_cierres_caja.sql`).
+- `publicar-web` cada 2 min → `privado.publicar_web()` (migración `…20261208000300_publicar_web.sql`): si cambió algo que muestra la web (tarifas, tipos, datos o reglas del hotel, habitaciones activas) hace más de 1 minuto, llama con `pg_net` al deploy hook de Cloudflare Pages guardado en `privado.ajustes.deploy_hook_url`. Sin hook o sin `pg_net` no hace nada.
 Si `pg_cron` no está, la migración solo avisa: agendar a mano.
+
+## Ajustes internos (`privado.ajustes`, no expuesto por la API)
+| Clave | Para qué |
+|---|---|
+| `turnstile_obligatorio` | `true` cuando la web ya está desplegada con `/api/prereserva`: desde ahí la clave anon no crea pre-reservas directo. |
+| `deploy_hook_url` | URL del deploy hook de Cloudflare Pages (se guarda a mano en el editor SQL; es un secreto). |
+| `publicar_pendiente` / `publicado_en` | Marca de cambios por publicar y última publicación. |
 
 ## Al añadir una función
 Postgres da `EXECUTE` a todos en cada función nueva: repite al final de la migración los `revoke`/`grant` de `…400_rpc_panel.sql`.
