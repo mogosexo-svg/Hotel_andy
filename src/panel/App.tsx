@@ -28,6 +28,8 @@ import { Caja } from './screens/caja/Caja';
 import { Admin } from './screens/admin/Admin';
 import { Gastos } from './screens/gastos/Gastos';
 import { useComprobantes } from './data/comprobantes';
+import { useWhatsapp } from './data/whatsapp';
+import { Whatsapp } from './screens/whatsapp/Whatsapp';
 import { useAlertaCaja } from './data/caja';
 import { paginaDeHash, paginaInicial, paginasDe, type Pagina } from './nav';
 import { opera, ROL_PALABRA } from './lib/estados';
@@ -201,12 +203,15 @@ function Shell() {
   const comprobantes = useComprobantes(gestiona);
   const porRevisar = comprobantes.lista.length;
   const alertasCaja = useAlertaCaja(gestiona);
+  const whatsapp = useWhatsapp(gestiona);
+  const porAtender = whatsapp.total;
   const turnoCaja = alertasCaja.some((a) => a.caja_turno === 'noche') ? 'noche' : alertasCaja.length ? 'tarde' : null;
   const avisos: AvisoItem[] = [
     { id: 'limpiar', n: porLimpiar, texto: porLimpiar === 1 ? 'habitación por limpiar' : 'habitaciones por limpiar', icono: 'por_limpiar', ir: () => ir('limpieza') },
     ...(gestiona
       ? [
           { id: 'comprobantes', n: porRevisar, texto: porRevisar === 1 ? 'comprobante por revisar' : 'comprobantes por revisar', icono: 'factura' as const, ir: () => ir('comprobantes') },
+          { id: 'whatsapp', n: porAtender, texto: porAtender === 1 ? 'aviso de WhatsApp por atender' : 'avisos de WhatsApp por atender', icono: 'chat' as const, ir: () => ir('whatsapp') },
           { id: 'caja', n: alertasCaja.length, texto: turnoCaja === 'noche' ? 'cierre de caja pendiente (la noche)' : 'cierre de caja pendiente', icono: 'caja' as const, ir: () => ir('caja') },
           { id: 'stock', n: stockBajo, texto: stockBajo === 1 ? 'insumo se está acabando' : 'insumos se están acabando', icono: 'inventario' as const, ir: () => ir('inventario') },
         ]
@@ -218,7 +223,7 @@ function Shell() {
   // En móvil caben 5 pestañas con toques de 48 px: con más, 4 principales + "Más".
   const principales = paginas.length > 5 ? 4 : paginas.length;
   const extras = paginas.slice(principales);
-  const avisosDe: Partial<Record<Pagina, number>> = { limpieza: porLimpiar, comprobantes: porRevisar, caja: alertasCaja.length };
+  const avisosDe: Partial<Record<Pagina, number>> = { limpieza: porLimpiar, comprobantes: porRevisar, whatsapp: porAtender, caja: alertasCaja.length };
   const masAvisos = extras.reduce((n, p) => n + (avisosDe[p.id] ?? 0), 0);
   const extraActiva = extras.some((p) => p.id === pagina);
   const iniciales = perfil.nombre
@@ -280,6 +285,11 @@ function Shell() {
                     {p.id === 'comprobantes' && porRevisar > 0 && (
                       <span className="riel__punto" aria-label={`${porRevisar} por revisar`}>
                         {porRevisar}
+                      </span>
+                    )}
+                    {p.id === 'whatsapp' && porAtender > 0 && (
+                      <span className="riel__punto" aria-label={`${porAtender} por atender`}>
+                        {porAtender}
                       </span>
                     )}
                   </span>
@@ -368,6 +378,7 @@ function Shell() {
         {pagina === 'cuartos' && <Mapa key={remonta} />}
         {pagina === 'reservas' && <Reservas key={remonta} />}
         {pagina === 'comprobantes' && <Comprobantes datos={comprobantes} />}
+        {pagina === 'whatsapp' && <Whatsapp datos={whatsapp} />}
         {pagina === 'caja' && <Caja ir={ir} />}
         {pagina === 'admin' && <Admin ir={ir} />}
         {pagina === 'gastos' && <Gastos />}

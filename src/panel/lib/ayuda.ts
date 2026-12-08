@@ -49,6 +49,14 @@ export const AYUDA: Record<Pagina, { para: string; pasos: PasoAyuda[] }> = {
       { texto: 'Elige a qué reserva pertenece y toca "Aceptar". Si no es válido, toca "Rechazar".', icono: 'check' },
     ],
   },
+  whatsapp: {
+    para: 'Aquí aparecen los clientes de WhatsApp que necesitan que les responda una persona.',
+    pasos: [
+      { texto: 'Los números de otro país y los clientes que piden hablar con alguien llegan aquí. También te llega un aviso al WhatsApp.', icono: 'chat' },
+      { texto: 'Toca "Responder en WhatsApp", contesta desde el teléfono del hotel y luego toca "Ya lo atendí".', icono: 'check' },
+      { texto: 'Si el cliente solo quería información, toca "Que responda el asistente" para que vuelva a contestar solo.', icono: 'telefono' },
+    ],
+  },
   admin: {
     para: 'Aquí ves el dinero del hotel: lo que entró, lo que falta cobrar y los cierres de caja.',
     pasos: [

@@ -1,0 +1,95 @@
+/* WhatsApp: clientes que esperan a una persona. Una tarjeta por cliente, acción principal grande. */
+.wa-lista {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wa-lista > li {
+  min-width: 0;
+  animation: item-in var(--d-3) var(--ease) backwards;
+}
+.wa-lista > li:nth-child(2) {
+  animation-delay: 45ms;
+}
+.wa-lista > li:nth-child(n + 3) {
+  animation-delay: 90ms;
+}
+.wa-card {
+  display: grid;
+  gap: var(--s-3);
+  padding: var(--s-4) var(--s-5);
+}
+.wa-card__cab {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2) var(--s-3);
+}
+.wa-card__tel {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  font-size: var(--t-lg);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.wa-card__hora {
+  margin-left: auto;
+  font-size: var(--t-sm);
+  color: var(--ink-3);
+}
+.wa-tag {
+  padding: 0.125rem var(--s-3);
+  border-radius: 999px;
+  background: var(--por-limpiar-tinte);
+  color: var(--por-limpiar-tinta);
+  font-size: var(--t-sm);
+  font-weight: 600;
+}
+.wa-card__msg {
+  margin: 0;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+.wa-card__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2) var(--s-3);
+}
+.wa-card__acciones .wa-card__hora {
+  margin-left: 0;
+  margin-right: auto;
+}
+.wa-anuladas {
+  display: grid;
+  gap: var(--s-3);
+  margin-top: var(--s-6);
+}
+.wa-anuladas__titulo {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  margin: 0;
+  font-size: var(--t-lg);
+}
+.wa-card--anulada {
+  border-left: 4px solid var(--ocupado);
+}
+@media (max-width: 40rem) {
+  .wa-card {
+    padding: var(--s-4);
+  }
+  .wa-card__acciones > .btn--huge {
+    flex: 1 1 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wa-lista > li {
+    animation: none;
+  }
+}

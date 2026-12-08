@@ -1,7 +1,7 @@
 import type { Rol } from './lib/estados';
 import type { IconoNombre } from './ui/Icon';
 
-export type Pagina = 'inicio' | 'cuartos' | 'reservas' | 'comprobantes' | 'caja' | 'limpieza' | 'inventario' | 'admin' | 'gastos' | 'config';
+export type Pagina = 'inicio' | 'cuartos' | 'reservas' | 'comprobantes' | 'whatsapp' | 'caja' | 'limpieza' | 'inventario' | 'admin' | 'gastos' | 'config';
 
 /** Orden = lo que más se usa primero: en el celular las 4 primeras van en la barra y el resto en "Más". */
 export const PAGINAS: { id: Pagina; texto: string; icono: IconoNombre; roles: Rol[] }[] = [
@@ -10,6 +10,7 @@ export const PAGINAS: { id: Pagina; texto: string; icono: IconoNombre; roles: Ro
   { id: 'reservas', texto: 'Reservas', icono: 'calendario', roles: ['duena', 'recepcion'] },
   { id: 'caja', texto: 'Caja', icono: 'caja', roles: ['duena', 'recepcion'] },
   { id: 'comprobantes', texto: 'Pagos', icono: 'factura', roles: ['duena', 'recepcion'] },
+  { id: 'whatsapp', texto: 'WhatsApp', icono: 'chat', roles: ['duena', 'recepcion'] },
   { id: 'inventario', texto: 'Insumos', icono: 'inventario', roles: ['duena', 'recepcion'] },
   { id: 'limpieza', texto: 'Limpieza', icono: 'limpiando', roles: ['duena', 'recepcion', 'limpieza'] },
   { id: 'admin', texto: 'Administración', icono: 'tendencia', roles: ['duena', 'finanzas'] },

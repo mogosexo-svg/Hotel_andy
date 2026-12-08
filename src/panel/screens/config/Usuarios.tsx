@@ -35,6 +35,8 @@ export function Usuarios() {
   const guardar = useGuardar(recargar);
   const [u, setU] = useState<Usuario | null>(null);
   const [rol, setRol] = useState<Rol>('recepcion');
+  const [wa, setWa] = useState<Usuario | null>(null);
+  const [numero, setNumero] = useState('');
 
   return (
     <div className="cfg-seccion">
@@ -53,7 +55,7 @@ export function Usuarios() {
                     <Renglon
                       key={x.userId}
                       etiqueta={x.nombre}
-                      ayuda={yo ? 'Eres tú' : undefined}
+                      ayuda={[yo ? 'Eres tú' : null, x.whatsapp ? `Avisos al WhatsApp ${x.whatsapp}` : 'Sin avisos por WhatsApp'].filter(Boolean).join(' · ')}
                       valor={
                         <span className={`cfg-estado ${x.activo ? 'is-activo' : 'is-inactivo'}`}>
                           <Icon name={x.activo ? 'libre' : 'mantenimiento'} size="sm" />
@@ -61,7 +63,16 @@ export function Usuarios() {
                         </span>
                       }
                       acciones={
-                        yo ? null : (
+                        <>
+                          <Cambiar
+                            texto="WhatsApp"
+                            etiqueta={`WhatsApp de ${x.nombre}`}
+                            onClick={() => {
+                              setNumero(x.whatsapp ?? '');
+                              setWa(x);
+                            }}
+                          />
+                          {yo ? null : (
                           <>
                             <Cambiar
                               texto="Cambiar cargo"
@@ -84,7 +95,8 @@ export function Usuarios() {
                               {x.activo ? 'Quitar acceso' : 'Dar acceso'}
                             </Boton>
                           </>
-                        )
+                          )}
+                        </>
                       }
                     />
                   );
@@ -101,6 +113,39 @@ export function Usuarios() {
                 cargo, y a su correo le llegará un enlace para entrar. Mientras tanto, pídele a Mogolicous que la agregue.
               </p>
             </section>
+
+            {wa && (
+              <HojaCambio
+                titulo={`WhatsApp de ${wa.nombre}`}
+                ayuda="A este número le llegan los avisos de su cargo: recepción, los clientes por atender y los comprobantes; la dueña, también las ventas anuladas. Déjalo vacío para no recibir avisos."
+                onCerrar={() => setWa(null)}
+                onGuardar={async () => {
+                  const limpio = numero.trim() || null;
+                  if (limpio && limpio.replace(/\D/g, '').length < 9) return 'Escribe el número completo, por ejemplo 099 123 4567.';
+                  if (limpio === wa.whatsapp) return null;
+                  const ok = await guardar(
+                    () => guardarUsuario(hotelId, wa.userId, { whatsapp: limpio }, { whatsapp: wa.whatsapp }),
+                    limpio ? `Los avisos de ${wa.nombre} llegarán a su WhatsApp` : `${wa.nombre} ya no recibe avisos por WhatsApp`,
+                  );
+                  return ok ? null : 'No se pudo guardar. Revisa el número e intenta otra vez.';
+                }}
+              >
+                <div className="campo">
+                  <label htmlFor="cfg-wa">Número de WhatsApp</label>
+                  <input
+                    id="cfg-wa"
+                    className="input"
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
+                    autoFocus
+                    value={numero}
+                    onChange={(e) => setNumero(e.target.value)}
+                    placeholder="099 123 4567"
+                  />
+                </div>
+              </HojaCambio>
+            )}
 
             {u && (
               <HojaCambio

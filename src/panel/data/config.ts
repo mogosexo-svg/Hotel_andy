@@ -169,25 +169,28 @@ export interface Usuario {
   nombre: string;
   rol: Rol;
   activo: boolean;
+  /** WhatsApp para recibir avisos (+593…); null = no recibe. */
+  whatsapp: string | null;
 }
 
 export async function cargarUsuarios(hotelId: string): Promise<Usuario[]> {
   const d = ver(
-    await supabase.from('usuarios_hotel').select('user_id, nombre, rol, activo, creado_en').eq('hotel_id', hotelId).order('creado_en'),
+    await supabase.from('usuarios_hotel').select('user_id, nombre, rol, activo, whatsapp, creado_en').eq('hotel_id', hotelId).order('creado_en'),
   );
   return d.map((u) => ({
     userId: u.user_id,
     nombre: u.nombre,
     rol: u.rol,
     activo: u.activo,
+    whatsapp: u.whatsapp,
   }));
 }
 
 export async function guardarUsuario(
   hotelId: string,
   userId: string,
-  cambio: { rol?: Rol; activo?: boolean },
-  previo: { rol?: Rol; activo?: boolean },
+  cambio: { rol?: Rol; activo?: boolean; whatsapp?: string | null },
+  previo: { rol?: Rol; activo?: boolean; whatsapp?: string | null },
 ) {
   sinError(await supabase.from('usuarios_hotel').update(cambio).eq('hotel_id', hotelId).eq('user_id', userId));
   return async () => sinError(await supabase.from('usuarios_hotel').update(previo).eq('hotel_id', hotelId).eq('user_id', userId));
