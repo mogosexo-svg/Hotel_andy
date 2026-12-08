@@ -1,6 +1,6 @@
 -- Revisión de seguridad (8 dic 2026): abuso de la web, huéspedes ajenos, anulación de ventas, permisos, fugas y teléfonos.
 begin;
-select plan(36);
+select plan(38);
 
 select id as h from hoteles where slug = 'hotel-andy' \gset
 select id as ds from tipos_habitacion where hotel_id = :'h' and clave = 'doble_sencilla' \gset
@@ -137,6 +137,18 @@ end $$;
 select case when to_regclass('storage.buckets') is null
   then skip('sin storage en esta base: se verifica en el remoto')
   else ok(not pg_temp.bucket_publico(), 'el bucket hotel es privado') end;
+
+-- 9. Con Turnstile obligatorio, la web solo reserva por /api/prereserva (service_role)
+update privado.ajustes set valor = 'true' where clave = 'turnstile_obligatorio';
+select tests.anon();
+prepare directa as select crear_prereserva(:'ds', :'d'::date + 60, :'d'::date + 61, 2, 'Eva Directa', '0991000009', true);
+select throws_ok('directa', 'P0001', 'Actualiza la página para terminar tu reserva', 'con Turnstile, la clave anon no reserva directo');
+select tests.salir();
+select set_config('request.jwt.claims', '{"role":"service_role"}', true);
+select set_config('role', 'service_role', true);
+select lives_ok('directa', 'la función con Turnstile (service_role) sí reserva');
+select tests.salir();
+update privado.ajustes set valor = 'false' where clave = 'turnstile_obligatorio';
 
 -- Permisos de las funciones recreadas
 select ok(not has_function_privilege('anon', 'public.marcar_listo(uuid)', 'execute'), 'anon no ejecuta marcar_listo');

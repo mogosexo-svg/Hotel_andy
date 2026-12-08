@@ -19,7 +19,7 @@ const plural = (n: number, a: string, b: string) => `${n} ${n === 1 ? a : b}`;
 const NUM: Record<Paso, number> = { fechas: 1, personas: 2, resultados: 3, datos: 4, listo: 4, caido: 4 };
 
 if (root) {
-  const { url, key, tel, hotel } = root.dataset as Record<string, string>;
+  const { url, key, tel, hotel, turnstile: sitekey = '' } = root.dataset as Record<string, string>;
   const minis = JSON.parse(root.dataset.minis ?? '{}') as Record<string, string>;
   const pasos = [...root.querySelectorAll<HTMLElement>('[data-paso]')];
   const q = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
@@ -45,6 +45,51 @@ if (root) {
     }
     const j = await r.json().catch(() => null);
     if (r.ok) return j as T;
+    if (j?.code === 'P0001' && j.message) throw new Negocio(j.message);
+    throw new Error('servidor');
+  }
+
+  // Cloudflare Turnstile (anti robots): el script se pide recién al llegar a "Tus datos", para no pesar en la portada.
+  // Sin sitekey (local) la pre-reserva va directo a la RPC; en producción pasa por /api/prereserva.
+  type TS = { render: (el: HTMLElement, o: object) => string; reset: (id: string) => void };
+  let tsToken = '';
+  let tsId: string | undefined;
+  const montarTurnstile = () => {
+    if (!sitekey || tsId !== undefined) return;
+    tsId = '';
+    const el = q('[data-ts]');
+    el.hidden = false;
+    const s = document.createElement('script');
+    s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    s.async = true;
+    s.onload = () => {
+      const ts = (window as unknown as { turnstile: TS }).turnstile;
+      tsId = ts.render(el, {
+        sitekey, language: 'es', appearance: 'interaction-only',
+        callback: (t: string) => { tsToken = t; },
+        'expired-callback': () => { tsToken = ''; },
+        'error-callback': () => { tsToken = ''; },
+      });
+    };
+    document.head.append(s);
+  };
+  async function prereservar(args: object): Promise<Pre> {
+    if (!sitekey) return rpc<Pre>('crear_prereserva', args);
+    if (!tsToken) throw new Negocio('Un momento: estamos confirmando que no eres un robot. Vuelve a tocar el botón en unos segundos.');
+    const token = tsToken;
+    tsToken = '';
+    if (tsId) (window as unknown as { turnstile: TS }).turnstile.reset(tsId); // cada token sirve una sola vez
+    let r: Response;
+    try {
+      r = await fetch('/api/prereserva', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ ...args, token }), signal: AbortSignal.timeout(15000),
+      });
+    } catch {
+      throw new Error('red');
+    }
+    const j = await r.json().catch(() => null);
+    if (r.ok) return j as Pre;
     if (j?.code === 'P0001' && j.message) throw new Negocio(j.message);
     throw new Error('servidor');
   }
@@ -80,7 +125,7 @@ if (root) {
   const montar = () => {
     cal ??= crearCalendario(q('[data-cal]'), {
       hoy: hoyGuayaquil(),
-      maxNoches: 30,
+      maxNoches: 14, // igual que la base: más noches, por WhatsApp
       cargar: async (desde, hasta) => {
         try {
           const f = await rpc<{ dia: string; cuartos_libres: number; desde_centavos: number | null; temporada_alta: boolean }[]>(
@@ -202,6 +247,7 @@ if (root) {
         q('[data-elegido]').textContent = `${f.nombre}, del ${dia(consulta.entrada)} al ${dia(consulta.salida)}, ${usd(f.total_centavos)} en total.`;
         error(datos, '');
         ir('datos');
+        montarTurnstile();
         datos.querySelector<HTMLInputElement>('[name=nombre]')!.focus();
       });
       pie.append(precio, b);
@@ -236,7 +282,7 @@ if (root) {
     rotulo.textContent = 'Guardando tu habitación…';
     datos.setAttribute('aria-busy', 'true');
     try {
-      const p = await rpc<Pre>('crear_prereserva', {
+      const p = await prereservar({
         p_tipo_id: elegido.tipo_id, p_entrada: consulta.entrada, p_salida: consulta.salida, p_personas: consulta.personas,
         p_nombre: nombre, p_telefono: telefono, p_consentimiento: true, p_mascota: !!f.get('mascota'),
       });

@@ -57,6 +57,16 @@ begin
     order by x.total;
 end $$;
 
+-- ── Ajustes internos del sistema (no se exponen por la API: esquema privado) ──────────────────
+-- turnstile_obligatorio: true cuando la web ya pasa por /api/prereserva (Cloudflare Turnstile). Desde ahí,
+-- la web solo crea pre-reservas a través de esa función (service_role); una llamada directa con la clave anon falla.
+create table privado.ajustes (
+  clave text primary key,
+  valor jsonb not null,
+  actualizado_en timestamptz not null default now()
+);
+insert into privado.ajustes (clave, valor) values ('turnstile_obligatorio', 'false');
+
 -- ── S2 + S3: crear_prereserva ─────────────────────────────────────────────────────────────────
 -- Cada pre-reserva crea su propio huésped con el nombre enviado: nadie se cuelga de un huésped existente
 -- (ni cambia su consentimiento) sabiendo su teléfono. Recepción los junta en el panel si son la misma persona.
@@ -79,6 +89,10 @@ begin
   if p_fuente not in ('web', 'whatsapp') then raise exception 'Origen de la reserva no válido'; end if;
   if p_fuente <> 'web' and coalesce(auth.role(), '') <> 'service_role' then
     raise exception 'No tienes permiso para hacer esto en este hotel';
+  end if;
+  if coalesce(auth.role(), '') <> 'service_role'
+     and coalesce((select valor = 'true'::jsonb from privado.ajustes where clave = 'turnstile_obligatorio'), false) then
+    raise exception 'Actualiza la página para terminar tu reserva';
   end if;
   if p_consentimiento is not true then
     raise exception 'Necesitamos tu permiso para guardar tus datos (aviso de privacidad)';

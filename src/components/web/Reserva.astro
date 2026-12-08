@@ -19,6 +19,7 @@ const pasos = ['Fechas', 'Personas', 'Habitación', 'Tus datos'];
 ---
 <section id="reservar" class="reserva" data-reserva
   data-url={import.meta.env.PUBLIC_SUPABASE_URL} data-key={import.meta.env.PUBLIC_SUPABASE_ANON_KEY}
+  data-turnstile={import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? ''}
   data-tel={c.hotel.telefono.replace(/\D/g, '')} data-hotel={c.hotel.nombre} data-minis={JSON.stringify(minis)}>
   <Foto nombre="terraza-1" class="reserva-fondo" vel={false} widths={[640, 980]} sizes="max(100vw, 120svh)" />
   <div class="reserva-grid">
@@ -69,6 +70,7 @@ const pasos = ['Fechas', 'Personas', 'Habitación', 'Tus datos'];
         <label class="check"><input type="checkbox" name="mascota" /> <span>Viajo con mascota</span></label>
         <label class="check"><input type="checkbox" name="consentimiento" required />
           <span>Acepto que guarden mis datos para gestionar esta reserva, según el <a href="/privacidad">aviso de privacidad</a>.</span></label>
+        <div class="r-turnstile" data-ts hidden></div>
         <p class="error" data-error role="alert" hidden></p>
         <div class="r-pie">
           <button class="btn btn-claro" type="button" data-volver="resultados">Volver</button>
