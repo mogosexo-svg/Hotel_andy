@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { anticipoSugerido, barra, canalDe, cuentaAtras, diasEntre, diaCorto, enRangos, esFinde, libresPorNoche, montoACentavos, movimientos, rangoDias, sumarDias, tramo, validarReserva, validarPaso, saldoReserva, ordenPorCobrar, emailValido, normalizarEmail, destinoCobro, marcaItem, sePuedeQuitar, hayPendientes, pendientesDe, resumenCuenta, pendientesConsumos, type ItemCuenta } from './logica';
+import { anticipoSugerido, barra, canalDe, cuentaAtras, diasEntre, diaCorto, enRangos, esFinde, libresPorNoche, montoACentavos, movimientos, rangoDias, sumarDias, tramo, validarReserva, validarPaso, saldoReserva, ordenPorCobrar, emailValido, normalizarEmail, destinoCobro, marcaItem, sePuedeQuitar, quitarPideMotivo, hayPendientes, pendientesDe, resumenCuenta, pendientesConsumos, type ItemCuenta } from './logica';
 
 describe('fechas', () => {
   it('suma y resta días cruzando mes y año', () => {
@@ -166,7 +166,9 @@ describe('cuenta tipo factura', () => {
   });
   it('solo se quita lo no pagado que no es hospedaje', () => {
     expect(sePuedeQuitar(toalla)).toBe(true);
-    expect(sePuedeQuitar(agua)).toBe(false);
+    expect(sePuedeQuitar(agua)).toBe(true);
+    expect(quitarPideMotivo(agua)).toBe(true);
+    expect(quitarPideMotivo(toalla)).toBe(false);
     expect(sePuedeQuitar(hosp)).toBe(false);
   });
   it('pendientes: se muestra "Cobrar pendientes" solo si hay y suma lo por cobrar', () => {

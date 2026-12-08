@@ -19,6 +19,7 @@ import {
   pendientesDe,
   resumenCuenta,
   sePuedeQuitar,
+  quitarPideMotivo,
   type ItemCuenta,
 } from "./logica";
 
@@ -479,10 +480,12 @@ function FormQuitar({
   const [motivo, setMotivo] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
+  const pideMotivo = quitarPideMotivo(item);
 
   async function quitar(e: { preventDefault(): void }) {
     e.preventDefault();
     if (!item.id) return;
+    if (pideMotivo && !motivo.trim()) return setError("Escribe por qué se quita: ya estaba cobrado");
     setEnviando(true);
     const res = await ops.anularConsumo(item.id, motivo);
     setEnviando(false);
@@ -495,9 +498,15 @@ function FormQuitar({
       <p className="hoja__aviso">
         ¿Quitar <b>{item.concepto}</b> ({dinero(item.total)}) de la cuenta? Si
         era del inventario, el producto vuelve al stock.
+        {pideMotivo && (
+          <>
+            {" "}
+            <b>Ya estaba cobrado:</b> devuelve el dinero al huésped. La dueña recibe un aviso con el motivo.
+          </>
+        )}
       </p>
       <div className="campo">
-        <label htmlFor="qt-motivo">Motivo (si quieres anotarlo)</label>
+        <label htmlFor="qt-motivo">{pideMotivo ? "Motivo (obligatorio)" : "Motivo (si quieres anotarlo)"}</label>
         <input
           id="qt-motivo"
           className="input"

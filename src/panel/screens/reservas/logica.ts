@@ -202,8 +202,10 @@ export function marcaItem(i: ItemCuenta): 'pagado' | 'por_cobrar' | null {
   if (i.pagado) return 'pagado';
   return i.tipo === 'hospedaje' ? null : 'por_cobrar';
 }
-/** Solo un consumo o cargo sin pagar se puede quitar. */
-export const sePuedeQuitar = (i: ItemCuenta) => i.tipo !== 'hospedaje' && !i.pagado && i.id !== null;
+/** Se quita un consumo o un cargo (no el hospedaje). Uno ya cobrado pide motivo y le avisa a la dueña (lo exige la base). */
+export const sePuedeQuitar = (i: ItemCuenta) => i.tipo !== 'hospedaje' && i.id !== null;
+/** Quitar algo ya cobrado pide motivo (la dueña recibe un aviso). */
+export const quitarPideMotivo = (i: ItemCuenta) => i.pagado;
 /** Lo que se cobra con "Cobrar pendientes". */
 export const pendientesDe = (items: ItemCuenta[]) => items.filter((i) => i.tipo !== 'hospedaje' && !i.pagado).reduce((a, i) => a + i.total, 0);
 export const hayPendientes = (items: ItemCuenta[]) => items.some((i) => i.tipo !== 'hospedaje' && !i.pagado);

@@ -1662,6 +1662,7 @@ export type Database = {
         Args: {
           p_consentimiento: boolean;
           p_entrada: string;
+          p_fuente?: Database["public"]["Enums"]["fuente_reserva"];
           p_hotel?: string;
           p_mascota?: boolean;
           p_nombre: string;
@@ -1801,11 +1802,24 @@ export type Database = {
     Enums: {
       canal_venta: "directo" | "booking" | "airbnb";
       estado_habitacion:
-        "libre" | "ocupado" | "por_limpiar" | "limpiando" | "mantenimiento";
+        | "libre"
+        | "ocupado"
+        | "por_limpiar"
+        | "limpiando"
+        | "mantenimiento";
       estado_reserva:
-        "prereserva" | "confirmada" | "en_curso" | "finalizada" | "cancelada";
+        | "prereserva"
+        | "confirmada"
+        | "en_curso"
+        | "finalizada"
+        | "cancelada";
       fuente_reserva:
-        "whatsapp" | "telefono" | "web" | "booking" | "airbnb" | "walk_in";
+        | "whatsapp"
+        | "telefono"
+        | "web"
+        | "booking"
+        | "airbnb"
+        | "walk_in";
       kit_por: "limpieza" | "persona";
       medio_pago: "efectivo" | "transferencia" | "tarjeta";
       rol_usuario: "duena" | "recepcion" | "limpieza" | "finanzas";
@@ -1816,7 +1830,8 @@ export type Database = {
         | "cuarto_no_listo"
         | "conflicto_ical"
         | "comprobante"
-        | "cierre_caja";
+        | "cierre_caja"
+        | "venta_anulada";
       tipo_movimiento:
         | "compra"
         | "limpieza"
@@ -1844,12 +1859,12 @@ export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends (DefaultSchemaTableNameOrOptions extends {
+  TableName extends DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never) = never,
+    : never = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }
@@ -1871,12 +1886,13 @@ export type Tables<
 
 export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
-    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
-  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never) = never,
+    : never = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }
@@ -1895,12 +1911,13 @@ export type TablesInsert<
 
 export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
-    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
-  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never) = never,
+    : never = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }
@@ -1919,12 +1936,13 @@ export type TablesUpdate<
 
 export type Enums<
   DefaultSchemaEnumNameOrOptions extends
-    keyof DefaultSchema["Enums"] | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never) = never,
+    : never = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }
@@ -1937,11 +1955,11 @@ export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never) = never,
+    : never = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }
@@ -1987,6 +2005,7 @@ export const Constants = {
         "conflicto_ical",
         "comprobante",
         "cierre_caja",
+        "venta_anulada",
       ],
       tipo_movimiento: [
         "compra",
