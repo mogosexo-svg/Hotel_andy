@@ -41,6 +41,16 @@ services:
       N8N_SECURE_COOKIE: ${N8N_SECURE_COOKIE:-false}
       N8N_DIAGNOSTICS_ENABLED: 'false'
       N8N_RUNNERS_ENABLED: 'true'
+      # Los flujos de WhatsApp leen su configuración de aquí ($env) y validan la firma de Meta con crypto.
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: 'false'
+      NODE_FUNCTION_ALLOW_BUILTIN: crypto
+      HOTEL_ID: ${HOTEL_ID:-}
+      SUPABASE_URL: ${SUPABASE_URL:-}
+      WA_PHONE_NUMBER_ID: ${WA_PHONE_NUMBER_ID:-}
+      WA_APP_SECRET: ${WA_APP_SECRET:-}
+      WA_VERIFY_TOKEN: ${WA_VERIFY_TOKEN:-}
+      WA_PLANTILLA_IDIOMA: ${WA_PLANTILLA_IDIOMA:-es}
+      N8N_MCP_URL: ${N8N_MCP_URL:-http://localhost:5678/mcp/hotel-andy}
     volumes:
       - n8n:/home/node/.n8n
 

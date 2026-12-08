@@ -1,6 +1,6 @@
 # Plan de implementación · WhatsApp + n8n + MCP
 
-> Estado: **borrador para aprobar**. Cubre RF-40 (plantillas), RF-41 (asistente 24/7), RF-31/RF-33 por WhatsApp (C), RF-25 aviso de vencimiento y RF-37 resumen diario (P).
+> Estado: **implementado** (dic 2026). Guía de puesta en marcha: `docs/WHATSAPP-META.md`. Este plan queda como historia de las decisiones. Cubre RF-40 (plantillas), RF-41 (asistente 24/7), RF-31/RF-33 por WhatsApp (C), RF-25 aviso de vencimiento y RF-37 resumen diario (P).
 > Cambia la arquitectura de `docs/REQUERIMIENTOS.md` § 3: el webhook y el bot pasan de Edge Functions a **n8n**. Las reglas siguen en la base (RPC); n8n solo orquesta.
 
 ## 1. Arquitectura

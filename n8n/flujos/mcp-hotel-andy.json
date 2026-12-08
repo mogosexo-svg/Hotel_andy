@@ -3,7 +3,8 @@
  "nodes": [
   {
    "parameters": {
-    "path": "hotel-andy"
+    "path": "hotel-andy",
+    "authentication": "bearerAuth"
    },
    "name": "MCP hotel-andy",
    "type": "@n8n/n8n-nodes-langchain.mcpTrigger",
@@ -11,7 +12,13 @@
    "position": [
     0,
     0
-   ]
+   ],
+   "credentials": {
+    "httpBearerAuth": {
+     "id": "",
+     "name": "MCP hotel-andy (Bearer)"
+    }
+   }
   },
   {
    "parameters": {
