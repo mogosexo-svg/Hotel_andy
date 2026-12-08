@@ -14,6 +14,7 @@ export type Database = {
           caja_fecha: string | null;
           caja_turno: string | null;
           comprobante_id: string | null;
+          conversacion_id: string | null;
           creada_en: string;
           habitacion_id: string | null;
           hotel_id: string;
@@ -30,6 +31,7 @@ export type Database = {
           caja_fecha?: string | null;
           caja_turno?: string | null;
           comprobante_id?: string | null;
+          conversacion_id?: string | null;
           creada_en?: string;
           habitacion_id?: string | null;
           hotel_id: string;
@@ -45,6 +47,7 @@ export type Database = {
           caja_fecha?: string | null;
           caja_turno?: string | null;
           comprobante_id?: string | null;
+          conversacion_id?: string | null;
           creada_en?: string;
           habitacion_id?: string | null;
           hotel_id?: string;
@@ -62,6 +65,13 @@ export type Database = {
             columns: ["hotel_id", "comprobante_id"];
             isOneToOne: false;
             referencedRelation: "comprobantes";
+            referencedColumns: ["hotel_id", "id"];
+          },
+          {
+            foreignKeyName: "alertas_hotel_id_conversacion_id_fkey";
+            columns: ["hotel_id", "conversacion_id"];
+            isOneToOne: false;
+            referencedRelation: "conversaciones";
             referencedColumns: ["hotel_id", "id"];
           },
           {
@@ -578,6 +588,51 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "reservas";
             referencedColumns: ["hotel_id", "id"];
+          },
+        ];
+      };
+      conversaciones: {
+        Row: {
+          atiende: string;
+          creado_en: string;
+          extranjero: boolean;
+          hotel_id: string;
+          id: string;
+          motivo: string | null;
+          pasada_en: string | null;
+          telefono: string;
+          ultimo_mensaje_en: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          atiende?: string;
+          creado_en?: string;
+          extranjero?: boolean;
+          hotel_id: string;
+          id?: string;
+          motivo?: string | null;
+          pasada_en?: string | null;
+          telefono: string;
+          ultimo_mensaje_en?: string;
+        };
+        Update: {
+          atiende?: string;
+          creado_en?: string;
+          extranjero?: boolean;
+          hotel_id?: string;
+          id?: string;
+          motivo?: string | null;
+          pasada_en?: string | null;
+          telefono?: string;
+          ultimo_mensaje_en?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "conversaciones_hotel_id_fkey";
+            columns: ["hotel_id"];
+            isOneToOne: false;
+            referencedRelation: "hoteles";
+            referencedColumns: ["id"];
           },
         ];
       };
@@ -1467,6 +1522,7 @@ export type Database = {
           nombre: string;
           rol: Database["public"]["Enums"]["rol_usuario"];
           user_id: string;
+          whatsapp: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -1476,6 +1532,7 @@ export type Database = {
           nombre: string;
           rol: Database["public"]["Enums"]["rol_usuario"];
           user_id: string;
+          whatsapp?: string | null;
         };
         Update: {
           activo?: boolean;
@@ -1484,6 +1541,7 @@ export type Database = {
           nombre?: string;
           rol?: Database["public"]["Enums"]["rol_usuario"];
           user_id?: string;
+          whatsapp?: string | null;
         };
         Relationships: [
           {
@@ -1561,6 +1619,20 @@ export type Database = {
       asociar_comprobante: {
         Args: { p_comprobante: string; p_reserva: string };
         Returns: undefined;
+      };
+      atender_conversacion: {
+        Args: { p_conversacion: string; p_devolver_al_bot?: boolean };
+        Returns: undefined;
+      };
+      avisos_pendientes: {
+        Args: { p_hotel: string; p_limite?: number };
+        Returns: {
+          alerta_id: string;
+          destinos: string[];
+          plantilla: string;
+          tipo: Database["public"]["Enums"]["tipo_alerta"];
+          variables: Json;
+        }[];
       };
       calendario_publico: {
         Args: {
@@ -1725,6 +1797,10 @@ export type Database = {
         Args: { p_habitacion: string };
         Returns: undefined;
       };
+      marcar_alerta_notificada: {
+        Args: { p_alerta: string };
+        Returns: undefined;
+      };
       marcar_listo: { Args: { p_habitacion: string }; Returns: undefined };
       ocupacion_ingresos: {
         Args: { p_dias?: number; p_hotel: string };
@@ -1735,6 +1811,10 @@ export type Database = {
           dia: string;
           ingresos_centavos: number;
         }[];
+      };
+      pasar_a_persona: {
+        Args: { p_hotel: string; p_motivo: string; p_telefono: string };
+        Returns: Json;
       };
       rechazar_comprobante: {
         Args: { p_comprobante: string; p_motivo: string };
@@ -1772,6 +1852,17 @@ export type Database = {
           p_proveedor?: string;
         };
         Returns: string;
+      };
+      registrar_mensaje_wa: {
+        Args: {
+          p_direccion: string;
+          p_hotel: string;
+          p_plantilla?: string;
+          p_telefono: string;
+          p_texto: string;
+          p_wa_message_id?: string;
+        };
+        Returns: Json;
       };
       registrar_pago: {
         Args: {
@@ -1831,7 +1922,9 @@ export type Database = {
         | "conflicto_ical"
         | "comprobante"
         | "cierre_caja"
-        | "venta_anulada";
+        | "venta_anulada"
+        | "numero_extranjero"
+        | "pasar_a_persona";
       tipo_movimiento:
         | "compra"
         | "limpieza"
@@ -2006,6 +2099,8 @@ export const Constants = {
         "comprobante",
         "cierre_caja",
         "venta_anulada",
+        "numero_extranjero",
+        "pasar_a_persona",
       ],
       tipo_movimiento: [
         "compra",
