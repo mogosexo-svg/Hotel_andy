@@ -1,0 +1,45 @@
+# Tests en cada push y pull request: tipos, vitest (web, panel, n8n) y pgTAP (reglas de la base).
+name: Tests
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Los flujos de n8n están al día con su código fuente
+        run: |
+          node scripts/armar-flujos-n8n.mjs
+          git diff --exit-code n8n/flujos || { echo "::error::Corre node scripts/armar-flujos-n8n.mjs y sube los flujos"; exit 1; }
+
+      - name: Tipos y Astro
+        run: pnpm check
+        env:
+          PUBLIC_SUPABASE_URL: https://ejemplo.supabase.co
+          PUBLIC_SUPABASE_ANON_KEY: clave-de-prueba
+
+      - name: vitest
+        run: pnpm test
+
+      - name: Postgres 16 con pgTAP
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q postgresql-16-pgtap
+          sudo pg_ctlcluster 16 main start
+          sudo -u postgres psql -c "alter user postgres password 'postgres'"
+
+      - name: pgTAP
+        run: bash scripts/test-db.sh

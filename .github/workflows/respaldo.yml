@@ -1,0 +1,66 @@
+# Respaldo diario de la base (RNF-07): pg_dump cifrado → Cloudflare R2, 30 días de historia.
+# Además hace de "ping" diario para que Supabase gratis no pause el proyecto.
+# Secretos (Settings › Secrets and variables › Actions): ver docs/RESPALDOS-Y-MONITOREO.md.
+name: Respaldo diario
+on:
+  schedule:
+    - cron: '17 8 * * *' # 03:17 en Guayaquil
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: respaldo
+
+jobs:
+  respaldo:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      RESPALDO_CLAVE: ${{ secrets.RESPALDO_CLAVE }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      R2_ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+      R2_BUCKET: ${{ vars.R2_BUCKET || 'hotel-andy-respaldos' }}
+    steps:
+      - name: Revisar secretos
+        run: |
+          for v in SUPABASE_DB_URL RESPALDO_CLAVE AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY; do
+            [ -n "${!v}" ] || { echo "::error::Falta el secreto $v"; exit 1; }
+          done
+
+      - name: pg_dump 17 (la versión de Supabase)
+        run: |
+          sudo apt-get install -y -q postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -q postgresql-client-17
+
+      - name: Respaldar y cifrar
+        run: |
+          set -euo pipefail
+          umask 077
+          ARCHIVO="hotel-andy-$(date -u +%Y-%m-%dT%H%MZ).dump"
+          # Datos del hotel (public), reglas internas (privado) y usuarios del panel (auth).
+          /usr/lib/postgresql/17/bin/pg_dump "$SUPABASE_DB_URL" -Fc --no-owner --no-privileges \
+            -n public -n privado -n auth -f "$ARCHIVO"
+          # Comprobar que el archivo se puede leer antes de subirlo.
+          /usr/lib/postgresql/17/bin/pg_restore --list "$ARCHIVO" | grep -q "TABLE DATA public reservas"
+          # Hay datos personales (huéspedes, teléfonos): se sube cifrado con AES-256.
+          gpg --batch --yes --pinentry-mode loopback --passphrase-fd 3 --symmetric --cipher-algo AES256 \
+            -o "$ARCHIVO.gpg" "$ARCHIVO" 3<<<"$RESPALDO_CLAVE"
+          rm -f "$ARCHIVO"
+          echo "ARCHIVO=$ARCHIVO.gpg" >> "$GITHUB_ENV"
+          ls -lh "$ARCHIVO.gpg"
+
+      - name: Subir a R2
+        run: aws s3 cp "$ARCHIVO" "s3://$R2_BUCKET/diario/$ARCHIVO" --endpoint-url "$R2_ENDPOINT" --only-show-errors
+
+      - name: Borrar respaldos de más de 30 días
+        run: |
+          set -euo pipefail
+          LIMITE=$(date -u -d '30 days ago' +%Y-%m-%dT%H:%M:%S)
+          aws s3api list-objects-v2 --bucket "$R2_BUCKET" --prefix diario/ --endpoint-url "$R2_ENDPOINT" \
+            --query "Contents[?LastModified<'$LIMITE'].Key" --output text | tr '\t' '\n' | grep -v '^None$' | grep . \
+            | while read -r k; do aws s3 rm "s3://$R2_BUCKET/$k" --endpoint-url "$R2_ENDPOINT" --only-show-errors; echo "borrado $k"; done || true

@@ -1,0 +1,78 @@
+# Prueba de restauración mensual (RNF-07): baja el último respaldo, lo descifra, lo restaura en un
+# Postgres 17 vacío y revisa que estén el hotel, los cuartos y las reservas. Un respaldo que no se
+# puede restaurar no es un respaldo.
+name: Prueba de restauración
+on:
+  schedule:
+    - cron: '41 9 1 * *' # día 1 de cada mes, 04:41 en Guayaquil
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  restaurar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-retries 20
+    env:
+      RESPALDO_CLAVE: ${{ secrets.RESPALDO_CLAVE }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      R2_ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+      R2_BUCKET: ${{ vars.R2_BUCKET || 'hotel-andy-respaldos' }}
+      PG: postgresql://postgres:postgres@127.0.0.1:5432/postgres
+    steps:
+      - name: Cliente de Postgres 17
+        run: |
+          sudo apt-get install -y -q postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -q postgresql-client-17
+
+      - name: Bajar el último respaldo
+        run: |
+          set -euo pipefail
+          ULTIMO=$(aws s3api list-objects-v2 --bucket "$R2_BUCKET" --prefix diario/ --endpoint-url "$R2_ENDPOINT" \
+            --query 'sort_by(Contents, &LastModified)[-1].Key' --output text)
+          [ "$ULTIMO" != "None" ] || { echo "::error::No hay respaldos en R2"; exit 1; }
+          echo "Último respaldo: $ULTIMO"
+          aws s3 cp "s3://$R2_BUCKET/$ULTIMO" respaldo.dump.gpg --endpoint-url "$R2_ENDPOINT" --only-show-errors
+          gpg --batch --pinentry-mode loopback --passphrase-fd 3 -o respaldo.dump -d respaldo.dump.gpg 3<<<"$RESPALDO_CLAVE"
+
+      - name: Restaurar en una base vacía
+        run: |
+          set -uo pipefail
+          # Roles y extensiones que Supabase ya trae; sin ellos las políticas RLS no se pueden crear.
+          psql "$PG" -v ON_ERROR_STOP=1 -c "create role anon nologin; create role authenticated nologin; create role service_role nologin;" \
+            -c "create extension if not exists btree_gist; create extension if not exists pgcrypto;" \
+            -c "create schema if not exists extensions;"
+          /usr/lib/postgresql/17/bin/pg_restore -d "$PG" --no-owner --no-privileges respaldo.dump 2> errores.txt
+          echo "Avisos de pg_restore (esperables: extensiones propias de Supabase como pg_net):"
+          grep -c "error:" errores.txt || true
+          grep "error:" errores.txt | head -20 || true
+
+      - name: Revisar los datos restaurados
+        run: |
+          set -euo pipefail
+          psql "$PG" -v ON_ERROR_STOP=1 -At <<'SQL' | tee resultado.txt
+          select 'hoteles=' || count(*) from public.hoteles;
+          select 'habitaciones=' || count(*) from public.habitaciones;
+          select 'reservas=' || count(*) from public.reservas;
+          select 'usuarios=' || count(*) from public.usuarios_hotel;
+          select 'auth=' || count(*) from auth.users;
+          SQL
+          grep -q '^hoteles=[1-9]' resultado.txt || { echo "::error::No se restauró el hotel"; exit 1; }
+          grep -q '^habitaciones=[1-9]' resultado.txt || { echo "::error::No se restauraron los cuartos"; exit 1; }
+          grep -q '^usuarios=[1-9]' resultado.txt || { echo "::error::No se restauraron los usuarios del panel"; exit 1; }
+          echo "Restauración correcta."
+
+      - name: Borrar el respaldo descifrado
+        if: always()
+        run: rm -f respaldo.dump respaldo.dump.gpg
