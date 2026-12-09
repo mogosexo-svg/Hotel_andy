@@ -67,6 +67,7 @@ Ninguna empieza ni termina con la variable (Meta las rechaza) y ninguna lleva em
 | `cuarto_no_listo` | Hotel Andy: atención con una llegada de hoy. {{1}} Revisa la sección Habitaciones del panel. | Llega un huésped al cuarto 204 a las 14:00 y aún no está listo |
 | `cuarto_desocupado` | Hotel Andy: el cuarto {{1}} quedó desocupado y está listo para limpiar. Gracias. | 204 |
 | `cuarto_en_arreglo` | Hotel Andy: se reportó un arreglo pendiente. {{1}} Revisa el detalle en el panel. | Cuarto 105: no enfría el aire acondicionado |
+| `problema_calendario` | Hotel Andy: hay un problema con los calendarios de Booking o Airbnb. {{1}} Revisa el panel, en Ajustes › Calendarios. | Cruce de reservas: Booking tiene el cuarto 204 del 24/12 al 26/12, pero aquí ya está ocupado. |
 | `recordatorio_caja` | Hotel Andy: falta cerrar la caja del turno. {{1}} Ciérrala desde el panel, en la sección Caja. | Caja de la tarde abierta desde las 07:00 |
 
 ### Plantillas para huéspedes (para la siguiente etapa; conviene aprobarlas ya)
@@ -100,6 +101,7 @@ Ninguna empieza ni termina con la variable (Meta las rechaza) y ninguna lleva em
    2. `n8n/flujos/whatsapp-herramientas.json`: guárdalo (no necesita activarse).
    3. `n8n/flujos/whatsapp-asistente.json`: en los nodos `apartar_cuarto` y `pasar_a_persona` elige el flujo **WhatsApp · herramientas** y actívalo.
    4. `n8n/flujos/whatsapp-avisos.json`: actívalo.
+   5. `n8n/flujos/calendarios.json` (Booking y Airbnb cada 15 minutos): actívalo. Los enlaces se pegan en el panel, en **Ajustes › Calendarios**.
 5. **Si cambias algo** de la guardia, del prompt o de los flujos: edita `n8n/logica/guardia.cjs`, `n8n/prompts/asistente.md` o `scripts/armar-flujos-n8n.mjs`, corre `node scripts/armar-flujos-n8n.mjs` y `pnpm test`, y vuelve a importar. No edites el código de los nodos en n8n: se pierde en la siguiente importación.
 6. **Panel**: cada persona de recepción y la dueña cargan su número en **Ajustes › Usuarios › WhatsApp**.
 
