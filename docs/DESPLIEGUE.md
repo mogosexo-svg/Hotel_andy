@@ -3,29 +3,36 @@
 Lo que el código no puede hacer solo. Hazlo en este orden; cada paso dice dónde y cómo comprobarlo.
 Ningún secreto se pega en el chat, en correos ni en el repo: solo en el panel del servicio que lo usa.
 
-## 1. Cloudflare Pages
+## 1. Vercel
 
-**Workers & Pages → hotel-andy → Settings → Variables and Secrets** (entorno *Production*).
+La web corre en Vercel (proyecto `hotel_andy`, equipo YSA). Cada push a `main` despliega solo.
+Las funciones del servidor están en `api/` y `vercel.json` reescribe `/health`, `/ical/<token>` y `/r/<lugar>` hacia ellas.
+(La carpeta `functions/` es la versión equivalente para Cloudflare Pages, por si algún día se cambia.)
+
+**Vercel → hotel_andy → Settings → Environment Variables** (Production y Preview).
 
 | Nombre | Tipo | De dónde sale |
 |---|---|---|
-| `PUBLIC_SUPABASE_URL` | Variable | Supabase → Project Settings → API |
-| `PUBLIC_SUPABASE_ANON_KEY` | Variable | Clave *publishable* (`sb_publishable_…`) |
-| `PUBLIC_TURNSTILE_SITE_KEY` | Variable | Cloudflare → Turnstile → el sitio → *Site key* |
-| `SUPABASE_SERVICE_ROLE_KEY` | **Secret** | Clave *secret* (`sb_secret_…`). Solo aquí, nunca en el navegador |
-| `TURNSTILE_SECRET_KEY` | **Secret** | Turnstile → *Secret key* |
+| `PUBLIC_SUPABASE_URL` | Plain | Supabase → Project Settings → API. Ya cargada |
+| `PUBLIC_SUPABASE_ANON_KEY` | Plain | Clave *publishable* (`sb_publishable_…`). Ya cargada |
+| `PUBLIC_TURNSTILE_SITE_KEY` | Plain | Cloudflare → Turnstile → el sitio → *Site key* |
+| `SUPABASE_SERVICE_ROLE_KEY` | **Sensitive** | Clave *secret* (`sb_secret_…`). Solo aquí, nunca en el navegador |
+| `TURNSTILE_SECRET_KEY` | **Sensitive** | Turnstile → *Secret key* |
 
-En Turnstile, agrega el dominio `hotelandyatacames.org` como *hostname* permitido.
+Las `PUBLIC_*` se leen al construir: después de cambiarlas hay que volver a desplegar (Deployments → ⋯ → Redeploy).
+Mientras falte `PUBLIC_TURNSTILE_SITE_KEY`, la web reserva directo con la clave pública (funciona igual, sin captcha).
 
-Comprueba después del primer despliegue:
+En Turnstile, agrega como *hostnames* permitidos `hotelandy.vercel.app` y, cuando exista, `hotelandyatacames.org`.
 
-- `https://hotelandyatacames.org/health` responde `{"ok":true,…}`.
+Comprueba después de cada despliegue:
+
+- `https://hotelandy.vercel.app/health` responde `{"ok":true,…}`.
 - Hacer una pre-reserva de prueba desde la web funciona y aparece en el panel.
 
 ## 2. Republicar la web al cambiar precios
 
-1. Cloudflare Pages → Settings → Builds → **Deploy hooks** → crear uno (rama `main`).
-2. Supabase → SQL Editor, con la URL que te dio Cloudflare:
+1. Vercel → hotel_andy → Settings → Git → **Deploy Hooks** → crear uno (nombre `precios`, rama `main`).
+2. Supabase → SQL Editor, con la URL que te dio Vercel:
 
 ```sql
 insert into privado.ajustes (clave, valor)
@@ -33,11 +40,11 @@ values ('deploy_hook_url', to_jsonb('<URL del deploy hook>'::text))
 on conflict (clave) do update set valor = excluded.valor;
 ```
 
-Comprueba: cambia un precio en el panel y mira que en Cloudflare aparezca un despliegue nuevo en menos de 2 minutos.
+Comprueba: cambia un precio en el panel y mira que en Vercel aparezca un despliegue nuevo en menos de 2 minutos.
 
 ## 3. Encender Turnstile obligatorio
 
-Solo cuando el paso 1 esté funcionando (la web ya manda las pre-reservas por `/api/prereserva`):
+Solo cuando el paso 1 esté completo, con las dos claves de Turnstile cargadas (la web ya manda las pre-reservas por `/api/prereserva`):
 
 ```sql
 update privado.ajustes set valor = 'true'::jsonb where clave = 'turnstile_obligatorio';

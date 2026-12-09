@@ -1,4 +1,4 @@
-// Pre-reserva desde la web pasando por Cloudflare Turnstile (RNF-05). La usa functions/api/prereserva.ts.
+// Pre-reserva desde la web pasando por Cloudflare Turnstile (RNF-05). La usan api/prereserva.ts (Vercel) y functions/api/prereserva.ts (Cloudflare).
 // Verifica el token con Cloudflare y recién entonces llama a crear_prereserva con la clave service_role,
 // que nunca sale del servidor. Con `turnstile_obligatorio` activo en la base, la clave anon ya no puede reservar directo.
 
@@ -31,7 +31,8 @@ export async function prereservaServidor(req: Request, env: EnvPrereserva, f: ty
   const form = new FormData();
   form.append('secret', env.TURNSTILE_SECRET_KEY);
   form.append('response', token);
-  const ip = req.headers.get('CF-Connecting-IP');
+  // Cloudflare manda CF-Connecting-IP; Vercel, x-real-ip.
+  const ip = req.headers.get('CF-Connecting-IP') ?? req.headers.get('x-real-ip');
   if (ip) form.append('remoteip', ip);
   let ok = false;
   try {
