@@ -1,0 +1,270 @@
+{
+  "name": "Calendarios · Booking y Airbnb",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 15
+            }
+          ]
+        }
+      },
+      "name": "Cada 15 minutos",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SUPABASE_URL }}/rest/v1/rpc/ical_pendientes",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_hotel: $env.HOTEL_ID }) }}",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "name": "Calendarios con enlace",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        260,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Supabase secret (service_role)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.url }}",
+        "options": {
+          "timeout": 20000,
+          "redirect": {
+            "redirect": {
+              "maxRedirects": 3
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "name": "Leer calendario del canal",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        520,
+        0
+      ],
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "/*\n * Lector de calendarios iCal de Booking y Airbnb · Hotel Andy (RF-50)\n *\n * Lógica pura que corre dentro del flujo \"Calendarios\" de n8n (scripts/armar-flujos-n8n.mjs la copia adentro).\n * Devuelve [{ uid, inicio, fin, resumen }] con fechas AAAA-MM-DD, lo que espera la RPC ical_sincronizar.\n * Tests: src/lib/whatsapp/ical.test.ts.\n */\n\nconst MAX_TAMANO = 2 * 1024 * 1024;\nconst MAX_EVENTOS = 2000;\n\n/** Ecuador continental: UTC-5 todo el año (sin horario de verano). */\nconst OFFSET_EC_MS = -5 * 3600 * 1000;\n\nconst sumarDias = (f, n) => {\n  const d = new Date(Date.UTC(+f.slice(0, 4), +f.slice(5, 7) - 1, +f.slice(8, 10)) + n * 86400000);\n  return d.toISOString().slice(0, 10);\n};\n\n/** Valor de DTSTART/DTEND → AAAA-MM-DD (fecha en Ecuador). null si no se entiende. */\nfunction fechaDe(valor) {\n  const m = /^(\\d{4})(\\d{2})(\\d{2})(?:T(\\d{2})(\\d{2})(\\d{2})?(Z)?)?$/.exec(String(valor || '').trim());\n  if (!m) return null;\n  const [, a, mes, d, h, mi, s, z] = m;\n  if (h && z) {\n    const t = Date.UTC(+a, +mes - 1, +d, +h, +mi, +(s || 0)) + OFFSET_EC_MS;\n    return new Date(t).toISOString().slice(0, 10);\n  }\n  const f = `${a}-${mes}-${d}`;\n  const comprobar = new Date(Date.UTC(+a, +mes - 1, +d)).toISOString().slice(0, 10);\n  return comprobar === f ? f : null;\n}\n\n/** Texto iCal → eventos. Lanza Error con un mensaje corto si no es un calendario. */\nfunction leerIcal(texto) {\n  const t = String(texto == null ? '' : texto);\n  if (t.length > MAX_TAMANO) throw new Error('El calendario es demasiado grande');\n  if (!/BEGIN:VCALENDAR/i.test(t)) throw new Error('La respuesta no es un calendario iCal');\n  // Desplegar líneas (RFC 5545 § 3.1): un salto seguido de espacio o tabulador continúa la línea anterior.\n  const lineas = t.replace(/\\r\\n/g, '\\n').replace(/\\n[ \\t]/g, '').split('\\n');\n  const eventos = [];\n  let ev = null;\n  for (const linea of lineas) {\n    const l = linea.trim();\n    if (/^BEGIN:VEVENT$/i.test(l)) {\n      ev = {};\n      continue;\n    }\n    if (/^END:VEVENT$/i.test(l)) {\n      if (ev && ev.uid && ev.inicio && (ev.estado || '').toUpperCase() !== 'CANCELLED') {\n        const fin = ev.fin && ev.fin > ev.inicio ? ev.fin : sumarDias(ev.inicio, 1);\n        eventos.push({ uid: ev.uid, inicio: ev.inicio, fin, resumen: ev.resumen || '' });\n        if (eventos.length > MAX_EVENTOS) throw new Error('El calendario trae demasiados eventos');\n      }\n      ev = null;\n      continue;\n    }\n    if (!ev) continue;\n    const i = l.indexOf(':');\n    if (i < 1) continue;\n    const nombre = l.slice(0, i).split(';')[0].toUpperCase();\n    const valor = l.slice(i + 1);\n    if (nombre === 'UID') ev.uid = valor.trim().slice(0, 200);\n    else if (nombre === 'DTSTART') ev.inicio = fechaDe(valor);\n    else if (nombre === 'DTEND') ev.fin = fechaDe(valor);\n    else if (nombre === 'STATUS') ev.estado = valor.trim();\n    else if (nombre === 'SUMMARY')\n      ev.resumen = valor\n        .replace(/\\\\n/gi, ' ')\n        .replace(/\\\\([,;\\\\])/g, '$1')\n        .trim()\n        .slice(0, 100);\n  }\n  return eventos;\n}\n\nconst ical = { leerIcal, fechaDe };\n\nif (typeof module !== 'undefined' && module.exports) module.exports = ical;\n\n// ───────────── Lo propio de este nodo ─────────────\n// Lee la respuesta de cada calendario: si se entiende, va a ical_sincronizar; si no, a ical_error.\nreturn $input.all().map((it, i) => {\n  const cal = $('Calendarios con enlace').itemMatching(i).json;\n  const r = it.json || {};\n  const estado = Number(r.statusCode || 0);\n  if (estado < 200 || estado >= 300) return { json: { ruta: 'error', calendario_id: cal.calendario_id, error: estado ? 'El canal respondió HTTP ' + estado : 'No se pudo conectar con el canal' } };\n  try {\n    return { json: { ruta: 'ok', calendario_id: cal.calendario_id, eventos: ical.leerIcal(r.body) } };\n  } catch (e) {\n    return { json: { ruta: 'error', calendario_id: cal.calendario_id, error: String(e.message || e).slice(0, 200) } };\n  }\n});\n"
+      },
+      "name": "Entender calendario",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        780,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.ruta }}",
+              "rightValue": "ok",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "name": "¿Se pudo leer?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1040,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SUPABASE_URL }}/rest/v1/rpc/ical_sincronizar",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_calendario: $json.calendario_id, p_eventos: $json.eventos }) }}",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "name": "Aplicar al cuarto",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1300,
+        -100
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Supabase secret (service_role)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SUPABASE_URL }}/rest/v1/rpc/ical_error",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_calendario: $json.calendario_id, p_error: $json.error }) }}",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "name": "Guardar error",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1300,
+        100
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Supabase secret (service_role)"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Cada 15 minutos": {
+      "main": [
+        [
+          {
+            "node": "Calendarios con enlace",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calendarios con enlace": {
+      "main": [
+        [
+          {
+            "node": "Leer calendario del canal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer calendario del canal": {
+      "main": [
+        [
+          {
+            "node": "Entender calendario",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Entender calendario": {
+      "main": [
+        [
+          {
+            "node": "¿Se pudo leer?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Se pudo leer?": {
+      "main": [
+        [
+          {
+            "node": "Aplicar al cuarto",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Guardar error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Guayaquil",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": true
+  },
+  "pinData": {},
+  "meta": {
+    "generadoPor": "scripts/armar-flujos-n8n.mjs: no editar a mano"
+  }
+}

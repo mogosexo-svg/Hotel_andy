@@ -183,3 +183,14 @@ describe('avisos al equipo', () => {
     expect(salieron).toEqual([{ json: { alerta_id: 'a1' } }]);
   });
 });
+
+describe('calendarios de Booking y Airbnb', () => {
+  const cal = { 'Calendarios con enlace': [{ json: { calendario_id: 'c1' } }, { json: { calendario_id: 'c2' } }, { json: { calendario_id: 'c3' } }] };
+  it('un calendario bueno va a sincronizar; un error HTTP o una página rara va a ical_error', async () => {
+    const ics = 'BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:x\r\nDTSTART;VALUE=DATE:20261224\r\nDTEND;VALUE=DATE:20261226\r\nEND:VEVENT\r\nEND:VCALENDAR';
+    const r = await correr('calendarios.json', 'Entender calendario', [{ json: { statusCode: 200, body: ics } }, { json: { statusCode: 404, body: '' } }, { json: { statusCode: 200, body: '<html>' } }], cal);
+    expect(r[0].json).toEqual({ ruta: 'ok', calendario_id: 'c1', eventos: [{ uid: 'x', inicio: '2026-12-24', fin: '2026-12-26', resumen: '' }] });
+    expect(r[1].json).toMatchObject({ ruta: 'error', calendario_id: 'c2', error: 'El canal respondió HTTP 404' });
+    expect(r[2].json).toMatchObject({ ruta: 'error', calendario_id: 'c3' });
+  });
+});

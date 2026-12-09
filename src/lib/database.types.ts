@@ -1793,6 +1793,24 @@ export type Database = {
           total_centavos: number;
         }[];
       };
+      ical_error: {
+        Args: { p_calendario: string; p_error: string };
+        Returns: undefined;
+      };
+      ical_exportar: { Args: { p_token: string }; Returns: Json };
+      ical_pendientes: {
+        Args: { p_hotel: string };
+        Returns: {
+          calendario_id: string;
+          canal: Database["public"]["Enums"]["canal_venta"];
+          cuarto: string;
+          url: string;
+        }[];
+      };
+      ical_sincronizar: {
+        Args: { p_calendario: string; p_eventos: Json };
+        Returns: Json;
+      };
       liberar_mantenimiento: {
         Args: { p_habitacion: string };
         Returns: undefined;
@@ -1876,6 +1894,10 @@ export type Database = {
       registrar_salidas_turno: {
         Args: { p_hotel: string; p_items: Json };
         Returns: Json;
+      };
+      registrar_toque_nfc: {
+        Args: { p_hotel?: string; p_lugar: string };
+        Returns: string;
       };
       reportar_dano: {
         Args: { p_foto_path?: string; p_habitacion: string; p_nota: string };

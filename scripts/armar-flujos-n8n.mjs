@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
 const guardia = readFileSync(join(raiz, 'n8n/logica/guardia.cjs'), 'utf8');
+const lectorIcal = readFileSync(join(raiz, 'n8n/logica/ical.cjs'), 'utf8');
 const prompt = readFileSync(join(raiz, 'n8n/prompts/asistente.md'), 'utf8');
 
 // ── Ajustes compartidos ────────────────────────────────────────────────────────────────────────
@@ -548,10 +549,79 @@ const flujoC = flujo(
   ]),
 );
 
+// ═══════════════ Flujo D · Calendarios de Booking y Airbnb (RF-50) ══════════════════════════════
+const leerCalendario = `${lectorIcal}
+// ───────────── Lo propio de este nodo ─────────────
+// Lee la respuesta de cada calendario: si se entiende, va a ical_sincronizar; si no, a ical_error.
+return $input.all().map((it, i) => {
+  const cal = $('Calendarios con enlace').itemMatching(i).json;
+  const r = it.json || {};
+  const estado = Number(r.statusCode || 0);
+  if (estado < 200 || estado >= 300) return { json: { ruta: 'error', calendario_id: cal.calendario_id, error: estado ? 'El canal respondió HTTP ' + estado : 'No se pudo conectar con el canal' } };
+  try {
+    return { json: { ruta: 'ok', calendario_id: cal.calendario_id, eventos: ical.leerIcal(r.body) } };
+  } catch (e) {
+    return { json: { ruta: 'error', calendario_id: cal.calendario_id, error: String(e.message || e).slice(0, 200) } };
+  }
+});
+`;
+
+x = 0;
+const D = [
+  nodo('Cada 15 minutos', 'n8n-nodes-base.scheduleTrigger', 1.2, { rule: { interval: [{ field: 'minutes', minutesInterval: 15 }] } }, [0, 0]),
+  llamarRpc('Calendarios con enlace', 'ical_pendientes', '={{ JSON.stringify({ p_hotel: $env.HOTEL_ID }) }}', [260, 0]),
+  nodo(
+    'Leer calendario del canal',
+    'n8n-nodes-base.httpRequest',
+    4.2,
+    {
+      method: 'GET',
+      url: '={{ $json.url }}',
+      options: {
+        timeout: 20000,
+        redirect: { redirect: { maxRedirects: 3 } },
+        response: { response: { fullResponse: true, neverError: true, responseFormat: 'text' } },
+      },
+    },
+    [520, 0],
+    { onError: 'continueRegularOutput', retryOnFail: true, maxTries: 2, waitBetweenTries: 5000 },
+  ),
+  nodo('Entender calendario', 'n8n-nodes-base.code', 2, { mode: 'runOnceForAllItems', jsCode: leerCalendario }, [780, 0]),
+  nodo(
+    '¿Se pudo leer?',
+    'n8n-nodes-base.if',
+    2.2,
+    {
+      conditions: {
+        options: { caseSensitive: true, leftValue: '', typeValidation: 'strict', version: 2 },
+        conditions: [{ leftValue: '={{ $json.ruta }}', rightValue: 'ok', operator: { type: 'string', operation: 'equals' } }],
+        combinator: 'and',
+      },
+      options: {},
+    },
+    [1040, 0],
+  ),
+  llamarRpc('Aplicar al cuarto', 'ical_sincronizar', '={{ JSON.stringify({ p_calendario: $json.calendario_id, p_eventos: $json.eventos }) }}', [1300, -100]),
+  llamarRpc('Guardar error', 'ical_error', '={{ JSON.stringify({ p_calendario: $json.calendario_id, p_error: $json.error }) }}', [1300, 100]),
+];
+const flujoD = flujo(
+  'Calendarios · Booking y Airbnb',
+  D,
+  conectar([
+    ['Cada 15 minutos', 'Calendarios con enlace'],
+    ['Calendarios con enlace', 'Leer calendario del canal'],
+    ['Leer calendario del canal', 'Entender calendario'],
+    ['Entender calendario', '¿Se pudo leer?'],
+    ['¿Se pudo leer?', 'Aplicar al cuarto', 0],
+    ['¿Se pudo leer?', 'Guardar error', 1],
+  ]),
+);
+
 for (const [archivo, f] of [
   ['whatsapp-asistente.json', flujoA],
   ['whatsapp-herramientas.json', flujoB],
   ['whatsapp-avisos.json', flujoC],
+  ['calendarios.json', flujoD],
 ]) {
   writeFileSync(join(raiz, 'n8n/flujos', archivo), JSON.stringify(f, null, 2) + '\n');
   console.info(`n8n/flujos/${archivo}: ${f.nodes.length} nodos`);
