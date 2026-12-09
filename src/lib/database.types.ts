@@ -1911,6 +1911,7 @@ export type Database = {
       };
       resumen_caja: { Args: { p_hotel: string }; Returns: Json };
       resumen_inicio: { Args: { p_hotel: string }; Returns: Json };
+      salud: { Args: { p_hotel?: string }; Returns: Json };
     };
     Enums: {
       canal_venta: "directo" | "booking" | "airbnb";
