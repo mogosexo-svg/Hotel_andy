@@ -1,6 +1,6 @@
 // GET /health (functions/health.ts) para UptimeRobot (RNF-08). 200 con {"ok":true} si la web, la base y las tareas
 // automáticas van bien; 503 si no. Solo contadores: nunca datos del hotel ni de huéspedes.
-import type { EnvCanales } from './canales-servidor';
+import type { EnvCanales } from './canales-servidor.js';
 
 const json = (status: number, cuerpo: unknown) =>
   new Response(JSON.stringify(cuerpo), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
