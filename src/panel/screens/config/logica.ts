@@ -402,3 +402,23 @@ export const lugarLegible = (l: string) => {
   const t = l.replace(/-/g, ' ');
   return t.charAt(0).toUpperCase() + t.slice(1);
 };
+
+/**
+ * Enlace iCal de Booking o Airbnb para importar. Igual que la regla de la base (calendarios_ical.url_importar_de_canal):
+ * solo https y solo dominios del canal, para que el servidor no salga a buscar cualquier dirección.
+ */
+export function validarEnlaceCanal(t: string, canal: 'booking' | 'airbnb'): Resultado<string> {
+  const u = t.trim();
+  const nombre = canal === 'booking' ? 'Booking' : 'Airbnb';
+  let url: URL;
+  try {
+    url = new URL(u);
+  } catch {
+    return mal(`Pega el enlace completo que te da ${nombre}, empezando con https://`);
+  }
+  const host = url.hostname.toLowerCase();
+  const delCanal = canal === 'booking' ? /(^|\.)booking\.com$/.test(host) : /(^|\.)airbnb\.[a-z]{2,3}(\.[a-z]{2})?$/.test(host);
+  if (url.protocol !== 'https:' || !delCanal) return mal(`Ese enlace no es de ${nombre}. Cópialo de la sección de calendario de ${nombre}.`);
+  if (/\s/.test(u)) return mal('El enlace no puede tener espacios.');
+  return ok(u);
+}

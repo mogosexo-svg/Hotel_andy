@@ -254,3 +254,43 @@ export async function crearPlaca(hotelId: string, lugar: string, url: string): P
   const n = ver(await supabase.from('nfc_destinos').insert({ hotel_id: hotelId, lugar, url }).select('id').single());
   return async () => sinError(await supabase.from('nfc_destinos').delete().eq('id', n.id));
 }
+
+// ── Calendarios de Booking y Airbnb (RF-50) ─────────────────────────────────────────────────────
+export interface CalendarioCanal {
+  id: string;
+  canal: 'booking' | 'airbnb';
+  url_importar: string | null;
+  token_exportar: string;
+  ultima_sincronizacion: string | null;
+  ultimo_error: string | null;
+}
+export interface CuartoCalendarios {
+  habitacion_id: string;
+  numero: string;
+  tipo: string;
+  canales: CalendarioCanal[];
+}
+
+export async function cargarCalendarios(hotelId: string): Promise<CuartoCalendarios[]> {
+  const d = ver(
+    await supabase
+      .from('calendarios_ical')
+      .select('id, canal, url_importar, token_exportar, ultima_sincronizacion, ultimo_error, habitaciones!inner(id, numero, activa, tipos_habitacion(nombre))')
+      .eq('hotel_id', hotelId)
+      .in('canal', ['booking', 'airbnb']),
+  ) as unknown as (Omit<CalendarioCanal, 'canal'> & { canal: 'booking' | 'airbnb'; habitaciones: { id: string; numero: string; activa: boolean; tipos_habitacion: { nombre: string } | null } })[];
+  const cuartos = new Map<string, CuartoCalendarios>();
+  for (const { habitaciones: h, ...c } of d) {
+    if (!h.activa) continue;
+    const cuarto = cuartos.get(h.id) ?? { habitacion_id: h.id, numero: h.numero, tipo: h.tipos_habitacion?.nombre ?? '', canales: [] };
+    cuarto.canales.push(c);
+    cuartos.set(h.id, cuarto);
+  }
+  for (const c of cuartos.values()) c.canales.sort((a, b) => b.canal.localeCompare(a.canal)); // Booking primero
+  return [...cuartos.values()].sort((a, b) => a.numero.localeCompare(b.numero, 'es', { numeric: true }));
+}
+
+export async function guardarEnlaceCalendario(id: string, url: string | null, previo: string | null) {
+  sinError(await supabase.from('calendarios_ical').update({ url_importar: url, ultimo_error: null }).eq('id', id));
+  return async () => sinError(await supabase.from('calendarios_ical').update({ url_importar: previo }).eq('id', id));
+}

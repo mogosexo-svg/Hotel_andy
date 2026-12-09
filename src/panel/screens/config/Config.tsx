@@ -9,6 +9,7 @@ import { Reglas } from './Reglas';
 import { Usuarios } from './Usuarios';
 import { PlanCuenta } from './PlanCuenta';
 import { Nfc } from './Nfc';
+import { Calendarios } from './Calendarios';
 
 const SECCIONES = [
   { id: 'precios', texto: 'Precios' },
@@ -16,6 +17,7 @@ const SECCIONES = [
   { id: 'reglas', texto: 'Reglas del hotel' },
   { id: 'usuarios', texto: 'Usuarios' },
   { id: 'plan', texto: 'Plan y cuenta' },
+  { id: 'calendarios', texto: 'Calendarios' },
   { id: 'nfc', texto: 'Placas NFC' },
 ] as const;
 type Seccion = (typeof SECCIONES)[number]['id'];
@@ -60,6 +62,7 @@ export function Config() {
           {sec === 'reglas' && <Reglas />}
           {sec === 'usuarios' && <Usuarios />}
           {sec === 'plan' && <PlanCuenta />}
+          {sec === 'calendarios' && <Calendarios />}
           {sec === 'nfc' && <Nfc />}
         </div>
       </div>

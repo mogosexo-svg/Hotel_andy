@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  validarEnlaceCanal,
   CAMPOS_REGLAS,
   cambioCampo,
   centavosAInput,
@@ -190,4 +191,21 @@ describe('cuenta y NFC', () => {
     expect(validarUrl('google').ok).toBe(false);
     expect(validarUrl('https://localhost').ok).toBe(false);
   });
+});
+
+describe('validarEnlaceCanal', () => {
+  it.each([
+    ['https://ical.booking.com/v1/export?t=abc-123', 'booking'],
+    ['https://admin.booking.com/hotel/ical.ics?id=1', 'booking'],
+    ['https://www.airbnb.com/calendar/ical/123.ics?s=x', 'airbnb'],
+    ['https://www.airbnb.com.ec/calendar/ical/123.ics?s=x', 'airbnb'],
+    ['  https://es.airbnb.es/calendar/ical/9.ics  ', 'airbnb'],
+  ] as const)('acepta %s', (u, c) => expect(validarEnlaceCanal(u, c)).toEqual({ ok: true, valor: u.trim() }));
+  it.each([
+    ['http://ical.booking.com/x', 'booking'],
+    ['https://booking.com.malo.net/x', 'booking'],
+    ['https://ical.booking.com/x', 'airbnb'],
+    ['https://169.254.169.254/latest', 'airbnb'],
+    ['ical.booking.com/x', 'booking'],
+  ] as const)('rechaza %s', (u, c) => expect(validarEnlaceCanal(u, c).ok).toBe(false));
 });
