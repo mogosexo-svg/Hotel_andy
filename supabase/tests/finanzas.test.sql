@@ -1,7 +1,7 @@
--- Rol finanzas (Aleida): lee el dinero como la dueña y registra gastos; no opera el hotel ni ve huéspedes.
+-- Rol finanzas (Aleida): lee el dinero y registra gastos; no opera el hotel, no ve huéspedes, insumos ni cuartos.
 -- Gastos generales por categoría + facturas de insumos en gastos_resumen. Recepción no ve gastos.
 begin;
-select plan(65);
+select plan(64);
 
 select id as h from hoteles where slug = 'hotel-andy' \gset
 select privado.hoy() as hoy \gset
@@ -92,12 +92,17 @@ select throws_ok('g_directo', '42501', null, 'nadie inserta gastos directo (solo
 -- ── finanzas lee el dinero ──────────────────────────────────────────────────
 select is((select count(*)::int from gastos), 5, 'finanzas lee los gastos (anulados incluidos, como historial)');
 select is((select count(*)::int from cierres_caja), 1, 'lee el historial de cierres');
-select is((select count(*)::int from compras), 3, 'lee las facturas de insumos');
-select is((select count(*)::int from compras_lineas), 4, 'y sus líneas');
-select ok((select count(*) from productos) > 0 and (select count(*) from categorias) > 0, 'y el catálogo para nombrarlas');
 select lives_ok(format('select reporte_cierre(%L)', :'cierre'), 'abre el reporte de un cierre');
-select lives_ok(format('select cuadre_dia(%L)', :'h'), 've el cuadre del día (márgenes)');
-select ok((select count(*) from ocupacion_ingresos(:'h', 7)) > 0, 've los ingresos por día');
+-- Solo dinero (9 dic 2026): nada de insumos ni de cuartos. Las compras de insumos le llegan solo como total en gastos_resumen.
+select is((select count(*)::int from compras) + (select count(*)::int from compras_lineas) + (select count(*)::int from productos)
+  + (select count(*)::int from categorias) + (select count(*)::int from movimientos_insumo), 0,
+  'no lee insumos: ni facturas, ni sus líneas, ni productos, ni categorías, ni movimientos');
+select is((select count(*)::int from habitaciones) + (select count(*)::int from tipos_habitacion) + (select count(*)::int from reportes_mantenimiento), 0,
+  'ni habitaciones, ni tipos de cuarto, ni reportes de daños');
+prepare f_cuadre as select cuadre_dia(:'h');
+select throws_ok('f_cuadre', 'P0001', 'No tienes permiso para hacer esto en este hotel', 'ni el cuadre por producto');
+prepare f_ocupacion as select ocupacion_ingresos(:'h', 7);
+select throws_ok('f_ocupacion', 'P0001', 'No tienes permiso para hacer esto en este hotel', 'ni la ocupación por cuarto');
 select resumen_admin(:'h', date :'hoy' - 2, date :'hoy') as a \gset
 select is((:'a'::jsonb -> 'ingresos' ->> 'total')::int, 5300, 've resumen_admin: el pago y la venta de hoy');
 

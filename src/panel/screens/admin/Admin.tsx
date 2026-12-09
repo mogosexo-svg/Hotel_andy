@@ -27,6 +27,8 @@ export function Admin({ ir }: { ir: (p: Pagina) => void }) {
   const { rango } = per;
   const [reporte, setReporte] = useState<{ titulo: string; cargar: () => Promise<ReporteVista> } | null>(null);
   const cuadre = useCuadre();
+  // Finanzas (Aleida) ve solo dinero y gastos: sin cuadre por producto ni ocupación de cuartos (el servidor también se los niega).
+  const soloDinero = rol === 'finanzas';
 
   const { datos, error, recargar } = useResumenAdmin(rango);
   const gastos = useGastosResumen(rango);
@@ -55,13 +57,15 @@ export function Admin({ ir }: { ir: (p: Pagina) => void }) {
           </div>
         )
       ) : (
-        <Resumen d={datos} g={gastos.datos} ir={ir} puedeCobrar={rol === 'duena'} onReporte={(titulo, id) => setReporte({ titulo, cargar: () => cargarReporteCierre(hotelId, id) })} />
+        <Resumen d={datos} g={gastos.datos} ir={ir} puedeCobrar={rol === 'duena'} verOcupacion={!soloDinero} onReporte={(titulo, id) => setReporte({ titulo, cargar: () => cargarReporteCierre(hotelId, id) })} />
       )}
 
-      <div className="card adm-bloque">
-        <h2 className="caja-titulo">Ventas y ganancia de un día</h2>
-        <CuadreDia cuadre={cuadre} />
-      </div>
+      {!soloDinero && (
+        <div className="card adm-bloque">
+          <h2 className="caja-titulo">Ventas y ganancia de un día</h2>
+          <CuadreDia cuadre={cuadre} />
+        </div>
+      )}
 
       {reporte && <HojaReporte titulo={reporte.titulo} cargar={reporte.cargar} onCerrar={() => setReporte(null)} />}
     </section>
@@ -110,12 +114,26 @@ function TarjetaGastos({ g, ir }: { g: GastosResumen; ir: (p: Pagina) => void })
   );
 }
 
-function Resumen({ d, g, ir, puedeCobrar, onReporte }: { d: ResumenAdmin; g: GastosResumen | null; ir: (p: Pagina) => void; puedeCobrar: boolean; onReporte: (titulo: string, id: string) => void }) {
+function Resumen({
+  d,
+  g,
+  ir,
+  puedeCobrar,
+  verOcupacion,
+  onReporte,
+}: {
+  d: ResumenAdmin;
+  g: GastosResumen | null;
+  ir: (p: Pagina) => void;
+  puedeCobrar: boolean;
+  verOcupacion: boolean;
+  onReporte: (titulo: string, id: string) => void;
+}) {
   const porMedio = (m: string) => d.ingresos.por_medio.find((x) => x.medio === m)?.total ?? 0;
   const debe = d.por_cobrar.reservas;
   return (
     <>
-      <div className="adm-cifras">
+      <div className={`adm-cifras ${verOcupacion ? '' : 'adm-cifras--tres'}`}>
         <Cifra icono="dinero" titulo="Entró" valor={dinero(d.ingresos.total, true)}>
           <ul className="adm-medios">
             {MEDIO_FILA.map((m) => (
@@ -147,9 +165,11 @@ function Resumen({ d, g, ir, puedeCobrar, onReporte }: { d: ResumenAdmin; g: Gas
             </Boton>
           )}
         </Cifra>
-        <Cifra icono="cuartos" titulo="Ocupación promedio" valor={`${String(d.ocupacion_promedio_pct).replace('.', ',')} %`}>
-          <p className="adm-cifra__nota">de las habitaciones, en estos días</p>
-        </Cifra>
+        {verOcupacion && (
+          <Cifra icono="cuartos" titulo="Ocupación promedio" valor={`${String(d.ocupacion_promedio_pct).replace('.', ',')} %`}>
+            <p className="adm-cifra__nota">de las habitaciones, en estos días</p>
+          </Cifra>
+        )}
       </div>
 
       {g && <TarjetaGastos g={g} ir={ir} />}

@@ -167,10 +167,20 @@
   .adm-cifras {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  /* Finanzas: 3 cifras (sin ocupación). La última ocupa el ancho para no dejar un hueco. */
+  .adm-cifras--tres > :last-child {
+    grid-column: 1 / -1;
+  }
 }
 @media (min-width: 1180px) {
   .adm-cifras {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .adm-cifras--tres {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .adm-cifras--tres > :last-child {
+    grid-column: auto;
   }
   .adm-dos {
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
