@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-// @ts-expect-error: script de Node sin tipos
 import { decidir } from '../../scripts/vigilancia.mjs';
 
 describe('vigilancia: qué hacer según el estado de las webs', () => {
