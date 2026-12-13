@@ -1,0 +1,5 @@
+# Cabeceras de Cloudflare Pages (en Vercel las pone vercel.json; allá este archivo no hace nada).
+/panel/*
+  X-Robots-Tag: noindex
+  X-Frame-Options: DENY
+  Referrer-Policy: same-origin

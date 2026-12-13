@@ -1,0 +1,109 @@
+# Web de respaldo en Cloudflare Pages: la misma web, panel y funciones (functions/) que Vercel.
+# Se publica sola en cada push a main y cada 30 minutos revisa si cambió algo (precios, fotos)
+# para que la copia nunca quede vieja. Si no cambió nada, no publica (Pages gratis: 500 deploys/mes).
+# Secretos necesarios (Settings › Secrets and variables › Actions): CLOUDFLARE_API_TOKEN y CLOUDFLARE_ACCOUNT_ID.
+# Opcionales, para que funcione el formulario de pre-reserva: SUPABASE_SERVICE_ROLE_KEY y TURNSTILE_SECRET_KEY.
+name: Web de respaldo (Cloudflare)
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+    inputs:
+      forzar:
+        description: Publicar aunque no haya cambios
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency: cloudflare
+
+env:
+  PROYECTO: ${{ vars.CLOUDFLARE_PROYECTO || 'hotel-andy-atacames' }}
+  # Valores públicos (van en el navegador): no son secretos.
+  PUBLIC_SUPABASE_URL: ${{ vars.PUBLIC_SUPABASE_URL || 'https://dwlbbceappfstzrbumuq.supabase.co' }}
+  PUBLIC_SUPABASE_ANON_KEY: ${{ vars.PUBLIC_SUPABASE_ANON_KEY || 'sb_publishable_3glLI4QtBgvzDZn9RsyZiQ_AxJQ7ewL' }}
+  CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+  CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+jobs:
+  publicar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: ¿Está conectado Cloudflare?
+        id: cf
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::warning::Faltan los secretos CLOUDFLARE_API_TOKEN y CLOUDFLARE_ACCOUNT_ID: la web de respaldo no se publica (ver docs/DESPLIEGUE.md)."
+            echo "listo=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "listo=si" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.cf.outputs.listo == 'si'
+      - uses: pnpm/action-setup@v4
+        if: steps.cf.outputs.listo == 'si'
+      - uses: actions/setup-node@v4
+        if: steps.cf.outputs.listo == 'si'
+        with:
+          node-version: 22
+          cache: pnpm
+      - if: steps.cf.outputs.listo == 'si'
+        run: pnpm install --frozen-lockfile
+      - name: Construir
+        if: steps.cf.outputs.listo == 'si'
+        run: pnpm build
+
+      - name: ¿Cambió algo desde la última publicación?
+        id: cambio
+        if: steps.cf.outputs.listo == 'si'
+        env:
+          EVENTO: ${{ github.event_name }}
+          FORZAR: ${{ inputs.forzar }}
+        run: |
+          # Huella de todo lo publicado (sin la propia huella).
+          huella=$( (cd dist && find . -type f ! -name version.txt -print0 | sort -z | xargs -0 sha256sum; cd .. && find functions -type f -print0 | sort -z | xargs -0 sha256sum) | sha256sum | cut -c1-16)
+          echo "$huella" > dist/version.txt
+          publicada=$(curl -fsS --max-time 10 "https://${PROYECTO}.pages.dev/version.txt" 2>/dev/null || true)
+          echo "Huella nueva: $huella · publicada: ${publicada:-ninguna}"
+          if [ "$huella" = "$publicada" ] && [ "$EVENTO" != "push" ] && [ "$FORZAR" != "true" ]; then
+            echo "publicar=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "publicar=si" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Crear el proyecto si no existe
+        if: steps.cambio.outputs.publicar == 'si'
+        run: pnpm dlx wrangler@4 pages project create "$PROYECTO" --production-branch main 2>&1 | grep -v -i "already exists" || true
+
+      - name: Secretos de las funciones
+        if: steps.cambio.outputs.publicar == 'si'
+        env:
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          TURNSTILE_SECRET_KEY: ${{ secrets.TURNSTILE_SECRET_KEY }}
+        run: |
+          node -e '
+            const e = process.env, s = { PUBLIC_SUPABASE_URL: e.PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_ANON_KEY: e.PUBLIC_SUPABASE_ANON_KEY };
+            for (const k of ["SUPABASE_SERVICE_ROLE_KEY", "TURNSTILE_SECRET_KEY"]) if (e[k]) s[k] = e[k];
+            require("fs").writeFileSync(process.env.RUNNER_TEMP + "/secretos.json", JSON.stringify(s));'
+          pnpm dlx wrangler@4 pages secret bulk "$RUNNER_TEMP/secretos.json" --project-name "$PROYECTO"
+          rm -f "$RUNNER_TEMP/secretos.json"
+
+      - name: Publicar
+        if: steps.cambio.outputs.publicar == 'si'
+        run: pnpm dlx wrangler@4 pages deploy dist --project-name "$PROYECTO" --branch main --commit-dirty=true
+
+      - name: Comprobar
+        if: steps.cambio.outputs.publicar == 'si'
+        run: |
+          sleep 20
+          for ruta in /health /wa/doble_deluxe-1.jpg /panel/; do
+            codigo=$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "https://${PROYECTO}.pages.dev${ruta}")
+            echo "$ruta → $codigo"
+            [ "$codigo" = 200 ] || { echo "::error::La web de respaldo no responde bien en $ruta ($codigo)"; exit 1; }
+          done

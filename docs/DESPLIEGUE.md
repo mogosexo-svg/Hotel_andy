@@ -29,6 +29,31 @@ Comprueba después de cada despliegue:
 - `https://hotelandy.vercel.app/health` responde `{"ok":true,…}`.
 - Hacer una pre-reserva de prueba desde la web funciona y aparece en el panel.
 
+## 1b. Web de respaldo en Cloudflare Pages (automática)
+
+La misma web, el mismo panel y las mismas funciones (`functions/`), en `https://hotel-andy-atacames.pages.dev`. Si Vercel se cae, se trabaja ahí sin cambiar nada más: los datos están en Supabase, así que el panel muestra lo mismo.
+
+Lo hace GitHub Actions solo:
+
+| Flujo | Cuándo | Qué hace |
+|---|---|---|
+| `.github/workflows/cloudflare.yml` | Cada push a `main` y cada 30 minutos | Construye y publica en Cloudflare. Cada 30 minutos solo publica si algo cambió (precios, fotos), comparando una huella con `/version.txt`. Crea el proyecto la primera vez y copia los secretos de las funciones. |
+| `.github/workflows/vigilancia.yml` | Cada 5 minutos | Revisa las dos webs. Si la principal no responde 2 veces seguidas, abre un issue con la etiqueta `web-caida` (GitHub te manda un correo) con el enlace a la de respaldo. Cuando vuelve, lo cierra solo. |
+| Bot de WhatsApp (n8n) | En cada mensaje con fotos | Si `WEB_URL` no responde, manda las fotos desde `WEB_URL_RESPALDO`. |
+
+**Lo único que se hace una vez** (GitHub › Settings › Secrets and variables › Actions › *New repository secret*):
+
+| Secreto | De dónde sale |
+|---|---|
+| `CLOUDFLARE_ACCOUNT_ID` | Cloudflare › a la derecha de *Workers & Pages*, "Account ID". |
+| `CLOUDFLARE_API_TOKEN` | Cloudflare › My Profile › API Tokens › *Create Token* › plantilla **Edit Cloudflare Workers**, y además el permiso *Account › Cloudflare Pages › Edit*. |
+| `SUPABASE_SERVICE_ROLE_KEY` (opcional) | El mismo de Vercel. Sin él, el formulario de pre-reserva de la copia no funciona; el resto sí. |
+| `TURNSTILE_SECRET_KEY` (opcional) | El mismo de Vercel, cuando se encienda Turnstile. |
+
+Sin esos secretos el flujo no falla: avisa con una advertencia y no publica.
+
+**Cambio automático del dominio** (cuando el dominio del hotel esté en Cloudflare): agrega el secreto `CLOUDFLARE_ZONE_ID` y la variable `DNS_NOMBRE` (por ejemplo `hotelandyatacames.org`), y en Cloudflare Pages agrega ese dominio al proyecto. Desde ahí la vigilancia apunta el dominio a la copia cuando Vercel se cae y lo regresa cuando vuelve. `DNS_PRINCIPAL` y `DNS_RESPALDO` ya traen `cname.vercel-dns.com` y `hotel-andy-atacames.pages.dev`.
+
 ## 2. Republicar la web al cambiar precios
 
 1. Vercel → hotel_andy → Settings → Git → **Deploy Hooks** → crear uno (nombre `precios`, rama `main`).
