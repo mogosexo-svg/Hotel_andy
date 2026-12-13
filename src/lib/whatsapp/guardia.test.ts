@@ -180,3 +180,38 @@ describe('webhook de Meta', () => {
     expect(g.componentesPlantilla([])).toEqual([]);
   });
 });
+
+describe('fotos de los cuartos', () => {
+  const cat = {
+    doble_deluxe: { nombre: 'Doble deluxe', fotos: ['doble_deluxe-1.jpg', 'doble_deluxe-2.jpg'] },
+    triple: { nombre: 'Triple', fotos: ['triple-1.jpg', 'triple-2.jpg'] },
+    suite: { nombre: 'Suite', fotos: ['suite-1.jpg'] },
+    piscina: { nombre: 'Piscina', fotos: ['piscina-1.jpg'] },
+  };
+  it('quita la línea del texto y devuelve las claves', () => {
+    const r = g.extraerFotos('Tengo estas opciones:\n1. *Doble deluxe* $70\n\n[fotos: doble_deluxe, triple]', cat, []);
+    expect(r.texto).toBe('Tengo estas opciones:\n1. *Doble deluxe* $70');
+    expect(r.claves).toEqual(['doble_deluxe', 'triple']);
+  });
+  it('acepta mayúsculas, tildes, espacios y la marca en medio del texto', () => {
+    const r = g.extraerFotos('Mira [Fotos: Doble Deluxe ; PISCINA] y dime', cat, []);
+    expect(r.claves).toEqual(['doble_deluxe', 'piscina']);
+    expect(r.texto).not.toMatch(/fotos/i);
+  });
+  it('ignora claves inventadas, enlaces y repetidas; máximo 3 tipos', () => {
+    const r = g.extraerFotos('[fotos: https://malo.com/x.jpg, cuarto_vip, triple, triple, suite, piscina, doble_deluxe]', cat, []);
+    expect(r.claves).toEqual(['triple', 'suite', 'piscina']);
+    expect(r.texto).toBe('');
+  });
+  it('no repite lo ya enviado y deja el texto igual si no hay marca', () => {
+    expect(g.extraerFotos('[fotos: triple, suite]', cat, ['triple']).claves).toEqual(['suite']);
+    expect(g.extraerFotos('Hola, ¿para qué fechas?', cat, [])).toEqual({ texto: 'Hola, ¿para qué fechas?', claves: [] });
+  });
+  it('arma los mensajes con enlace fijo y pie del catálogo, máximo 2 por tipo', () => {
+    expect(g.mensajesFotos(['doble_deluxe', 'suite'], cat, 'https://web.test/')).toEqual([
+      { clave: 'doble_deluxe', link: 'https://web.test/wa/doble_deluxe-1.jpg', caption: 'Doble deluxe' },
+      { clave: 'doble_deluxe', link: 'https://web.test/wa/doble_deluxe-2.jpg', caption: 'Doble deluxe' },
+      { clave: 'suite', link: 'https://web.test/wa/suite-1.jpg', caption: 'Suite' },
+    ]);
+  });
+});

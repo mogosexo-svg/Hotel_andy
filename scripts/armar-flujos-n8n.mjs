@@ -5,11 +5,13 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { catalogoParaFlujo } from './fotos-whatsapp.mjs';
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
 const guardia = readFileSync(join(raiz, 'n8n/logica/guardia.cjs'), 'utf8');
 const lectorIcal = readFileSync(join(raiz, 'n8n/logica/ical.cjs'), 'utf8');
 const prompt = readFileSync(join(raiz, 'n8n/prompts/asistente.md'), 'utf8');
+const CATALOGO_FOTOS = JSON.stringify(catalogoParaFlujo());
 
 // ── Ajustes compartidos ────────────────────────────────────────────────────────────────────────
 const GRAPH = 'https://graph.facebook.com/v23.0';
@@ -138,13 +140,40 @@ return $input.all().map((it, i) => {
 
 const revisar = `
 // Última capa: lo que no pasa la revisión no se envía y la conversación pasa a una persona.
+// Antes se quita la línea [fotos: …]: las fotos salen de esta lista fija y no se repiten en 24 h por teléfono.
+const CATALOGO = ${CATALOGO_FOTOS};
+const memoria = $getWorkflowStaticData('global');
+memoria.fotos = memoria.fotos || {};
+const ahora = Date.now();
+for (const tel of Object.keys(memoria.fotos)) {
+  for (const c of Object.keys(memoria.fotos[tel])) if (ahora - memoria.fotos[tel][c] > 864e5) delete memoria.fotos[tel][c];
+  if (!Object.keys(memoria.fotos[tel]).length) delete memoria.fotos[tel];
+}
 return $input.all().map((it, i) => {
   const m = $('Decidir').itemMatching(i).json;
-  const r = g.revisarSalida(it.json.output);
-  return { json: r.ok
-    ? { telefono: m.telefono, respuesta: r.texto, ruta: 'enviar' }
-    : { telefono: m.telefono, respuesta: g.RESPUESTA_FALLO, ruta: 'bloqueada', motivo: 'Respuesta del asistente bloqueada (' + r.motivo + '): revisa la conversación.', hotel_id: m.hotel_id } };
+  const previas = memoria.fotos[m.telefono] || {};
+  const f = g.extraerFotos(it.json.output, CATALOGO, Object.keys(previas));
+  const r = g.revisarSalida(f.texto);
+  if (!r.ok)
+    return { json: { telefono: m.telefono, respuesta: g.RESPUESTA_FALLO, ruta: 'bloqueada', motivo: 'Respuesta del asistente bloqueada (' + r.motivo + '): revisa la conversación.', hotel_id: m.hotel_id, fotos: [] } };
+  if (f.claves.length) {
+    memoria.fotos[m.telefono] = { ...previas };
+    for (const c of f.claves) memoria.fotos[m.telefono][c] = ahora;
+  }
+  const fotos = g.mensajesFotos(f.claves, CATALOGO, '');
+  return { json: { telefono: m.telefono, respuesta: r.texto, ruta: 'enviar', fotos, foto_prueba: fotos.length ? fotos[0].link : '' } };
 });`;
+
+const armarFotos = `
+// Una foto por ítem. Si la web principal no responde, los enlaces van a la de respaldo (Cloudflare).
+const ok = (r) => r && Number(r.statusCode) >= 200 && Number(r.statusCode) < 400;
+const salida = [];
+$input.all().forEach((it, i) => {
+  const m = $('Revisar respuesta').itemMatching(i).json;
+  const base = ok(it.json) || !$env.WEB_URL_RESPALDO ? $env.WEB_URL : $env.WEB_URL_RESPALDO;
+  for (const f of m.fotos) salida.push({ json: { telefono: m.telefono, link: String(base || '').replace(/\\/+$/, '') + f.link, caption: f.caption } });
+});
+return salida;`;
 
 const promptSistema =
   '=' +
@@ -321,6 +350,50 @@ return [{ json: { ok, challenge: ok ? String(q['hub.challenge'] || '') : 'token 
     [1400, 560],
   ),
 
+  // Fotos de los cuartos (la línea [fotos: …] del asistente): primero las fotos, luego el texto.
+  nodo(
+    '¿Con fotos?',
+    'n8n-nodes-base.if',
+    2.2,
+    {
+      conditions: {
+        options: { caseSensitive: true, leftValue: '', typeValidation: 'loose', version: 2 },
+        conditions: [{ leftValue: '={{ ($json.fotos || []).length }}', rightValue: 0, operator: { type: 'number', operation: 'gt' } }],
+        combinator: 'and',
+      },
+      options: {},
+    },
+    [2280, -260],
+  ),
+  nodo(
+    'Web principal arriba',
+    'n8n-nodes-base.httpRequest',
+    4.2,
+    { method: 'HEAD', url: "={{ ($env.WEB_URL || '').replace(/\\/+$/, '') + $json.foto_prueba }}", options: { timeout: 4000, response: { response: { fullResponse: true, neverError: true } } } },
+    [2500, -160],
+    { onError: 'continueRegularOutput', alwaysOutputData: true },
+  ),
+  code('Armar fotos', armarFotos, [2720, -160]),
+  http(
+    'Enviar foto',
+    {
+      url: `=${GRAPH}/{{ $env.WA_PHONE_NUMBER_ID }}/messages`,
+      cred: CRED_WA,
+      body: "={{ JSON.stringify({ messaging_product: 'whatsapp', recipient_type: 'individual', to: $json.telefono.replace('+', ''), type: 'image', image: { link: $json.link, caption: $json.caption } }) }}",
+      opciones: { response: { response: { neverError: true } } },
+      extra: { onError: 'continueRegularOutput' },
+    },
+    [2940, -160],
+  ),
+  llamarRpc(
+    'Guardar foto enviada',
+    'registrar_mensaje_wa',
+    "={{ JSON.stringify({ p_hotel: $env.HOTEL_ID, p_telefono: $('Armar fotos').item.json.telefono, p_direccion: 'saliente', p_texto: '[foto] ' + $('Armar fotos').item.json.caption, p_wa_message_id: ($json.messages && $json.messages[0] && $json.messages[0].id) || null }) }}",
+    [3160, -160],
+  ),
+  code('Volver al texto', `return $('¿Con fotos?').all().map((it) => ({ json: it.json }));`, [3380, -160]),
+  nodo('Esperar 2 s', 'n8n-nodes-base.wait', 1.1, { amount: 2, unit: 'seconds' }, [3600, -160], { webhookId: 'hotel-andy-fotos-espera' }),
+
   // Salida única: todas las respuestas pasan por aquí
   nodo('Unir respuesta', 'n8n-nodes-base.noOp', 1, {}, [2800, 0]),
   http(
@@ -365,7 +438,15 @@ const flujoA = flujo(
     ['Asistente', 'Revisar respuesta'],
     ['Revisar respuesta', '¿Bloqueada?'],
     ['¿Bloqueada?', 'Pasar (bloqueada)', 0],
-    ['¿Bloqueada?', 'Unir respuesta', 1],
+    ['¿Bloqueada?', '¿Con fotos?', 1],
+    ['¿Con fotos?', 'Web principal arriba', 0],
+    ['¿Con fotos?', 'Unir respuesta', 1],
+    ['Web principal arriba', 'Armar fotos'],
+    ['Armar fotos', 'Enviar foto'],
+    ['Enviar foto', 'Guardar foto enviada'],
+    ['Guardar foto enviada', 'Volver al texto'],
+    ['Volver al texto', 'Esperar 2 s'],
+    ['Esperar 2 s', 'Unir respuesta'],
     ['Pasar (bloqueada)', 'Aviso de fallo'],
     ['Aviso de fallo', 'Unir respuesta'],
     ['Datos de la foto', 'Bajar foto'],

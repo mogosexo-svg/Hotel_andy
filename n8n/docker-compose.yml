@@ -50,6 +50,9 @@ services:
       WA_APP_SECRET: ${WA_APP_SECRET:-}
       WA_VERIFY_TOKEN: ${WA_VERIFY_TOKEN:-}
       WA_PLANTILLA_IDIOMA: ${WA_PLANTILLA_IDIOMA:-es}
+      # Fotos de los cuartos que manda el bot: web principal (Vercel) y respaldo (Cloudflare Pages).
+      WEB_URL: ${WEB_URL:-https://hotelandy.vercel.app}
+      WEB_URL_RESPALDO: ${WEB_URL_RESPALDO:-https://hotel-andy-atacames.pages.dev}
       N8N_MCP_URL: ${N8N_MCP_URL:-http://localhost:5678/mcp/hotel-andy}
     volumes:
       - n8n:/home/node/.n8n

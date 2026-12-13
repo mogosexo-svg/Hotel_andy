@@ -9,3 +9,6 @@ supabase/.temp/
 .claude/worktrees/
 
 n8n/.env
+
+# Fotos del bot de WhatsApp: las genera scripts/fotos-whatsapp.mjs en cada build
+public/wa/

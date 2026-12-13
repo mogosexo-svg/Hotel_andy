@@ -16,7 +16,7 @@ const ENV = { WA_APP_SECRET: 'secreto', HOTEL_ID: 'h1', WA_VERIFY_TOKEN: 'tok', 
 const now = { setZone: () => ({ toFormat: () => '2026-12-08' }) };
 
 /** Corre un nodo Code: `previos` simula la salida de otros nodos ($('Nombre')). */
-async function correr(flujo: string, nombre: string, entrada: Item[], previos: Record<string, Item[]> = {}, binario?: Buffer) {
+async function correr(flujo: string, nombre: string, entrada: Item[], previos: Record<string, Item[]> = {}, binario?: Buffer, estatico: Record<string, unknown> = {}, env: Record<string, string> = {}) {
   const nodo = (leer(flujo).nodes as Nodo[]).find((n) => n.name === nombre);
   if (!nodo) throw new Error(`No existe el nodo ${nombre}`);
   const $input = { all: () => entrada, first: () => entrada[0] };
@@ -26,8 +26,8 @@ async function correr(flujo: string, nombre: string, entrada: Item[], previos: R
     return { itemMatching: (i: number) => items[i], first: () => items[0], all: () => items };
   };
   const ctx = { helpers: { getBinaryDataBuffer: async () => binario ?? null } };
-  const fn = new AsyncFunction('$input', '$env', '$', '$now', 'require', nodo.parameters.jsCode as string);
-  return (await fn.call(ctx, $input, ENV, $, now, require)) as Item[];
+  const fn = new AsyncFunction('$input', '$env', '$', '$now', 'require', '$getWorkflowStaticData', nodo.parameters.jsCode as string);
+  return (await fn.call(ctx, $input, { ...ENV, ...env }, $, now, require, () => estatico)) as Item[];
 }
 
 const flujos = ['whatsapp-asistente.json', 'whatsapp-herramientas.json', 'whatsapp-avisos.json'];
@@ -99,10 +99,36 @@ describe('asistente: entrada', () => {
   it('Revisar respuesta: envía lo normal y bloquea fugas', async () => {
     const previos = { Decidir: [{ json: { telefono: '+593991234567', hotel_id: 'h1' } }] };
     const [ok] = await correr('whatsapp-asistente.json', 'Revisar respuesta', [{ json: { output: 'La **doble** cuesta $70.' } }], previos);
-    expect(ok.json).toEqual({ telefono: '+593991234567', respuesta: 'La *doble* cuesta $70.', ruta: 'enviar' });
+    expect(ok.json).toEqual({ telefono: '+593991234567', respuesta: 'La *doble* cuesta $70.', ruta: 'enviar', fotos: [], foto_prueba: '' });
     const [mal] = await correr('whatsapp-asistente.json', 'Revisar respuesta', [{ json: { output: 'Tu reserva está confirmada' } }], previos);
     expect(mal.json).toMatchObject({ ruta: 'bloqueada', hotel_id: 'h1' });
     expect(mal.json.motivo).toContain('promesa');
+  });
+
+  it('Revisar respuesta: quita la línea de fotos, arma las fotos y no las repite en 24 h', async () => {
+    const previos = { Decidir: [{ json: { telefono: '+593991234567', hotel_id: 'h1' } }] };
+    const memoria = {};
+    const salida = 'Tengo la *Doble deluxe* por $140.\n[fotos: doble_deluxe, inventado]';
+    const [a] = await correr('whatsapp-asistente.json', 'Revisar respuesta', [{ json: { output: salida } }], previos, undefined, memoria);
+    expect(a.json.respuesta).toBe('Tengo la *Doble deluxe* por $140.');
+    expect(a.json.fotos).toEqual([
+      { clave: 'doble_deluxe', link: '/wa/doble_deluxe-1.jpg', caption: 'Doble deluxe' },
+      { clave: 'doble_deluxe', link: '/wa/doble_deluxe-2.jpg', caption: 'Doble deluxe' },
+    ]);
+    expect(a.json.foto_prueba).toBe('/wa/doble_deluxe-1.jpg');
+    const [b] = await correr('whatsapp-asistente.json', 'Revisar respuesta', [{ json: { output: salida } }], previos, undefined, memoria);
+    expect(b.json.fotos).toEqual([]);
+    expect(b.json.respuesta).toBe('Tengo la *Doble deluxe* por $140.');
+  });
+
+  it('Armar fotos: usa la web principal y cae a la de respaldo si no responde', async () => {
+    const fotos = [{ clave: 'suite', link: '/wa/suite-1.jpg', caption: 'Suite' }];
+    const previos = { 'Revisar respuesta': [{ json: { telefono: '+593991234567', fotos } }] };
+    const env = { WEB_URL: 'https://principal.test/', WEB_URL_RESPALDO: 'https://respaldo.test' };
+    const [arriba] = await correr('whatsapp-asistente.json', 'Armar fotos', [{ json: { statusCode: 200 } }], previos, undefined, {}, env);
+    expect(arriba.json).toEqual({ telefono: '+593991234567', link: 'https://principal.test/wa/suite-1.jpg', caption: 'Suite' });
+    const [caida] = await correr('whatsapp-asistente.json', 'Armar fotos', [{ json: { error: { message: 'timeout' } } }], previos, undefined, {}, env);
+    expect(caida.json.link).toBe('https://respaldo.test/wa/suite-1.jpg');
   });
 
   it('Respuesta comprobante: con y sin reserva', async () => {

@@ -135,6 +135,53 @@ function revisarSalida(texto) {
   return { ok: true, texto: t };
 }
 
+/*
+ * Fotos de los cuartos: el modelo termina su respuesta con una línea `[fotos: doble_deluxe, triple]`.
+ * Aquí se quita del texto (el huésped nunca la ve) y se convierte en fotos de una lista fija (`catalogo`,
+ * armado desde fotos/fotos.json por scripts/fotos-whatsapp.mjs). El modelo no elige enlaces ni pies de foto.
+ */
+const MAX_TIPOS_FOTOS = 3;
+const MARCA_FOTOS = /\[\s*fotos?\s*:([^\]\n]*)\]/gi;
+const claveFoto = (c) =>
+  String(c).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim().replace(/[\s-]+/g, '_').replace(/[^a-z0-9_]/g, '');
+
+/**
+ * { texto, claves }: texto sin la marca y claves válidas (en el catálogo, sin repetir, sin las ya
+ * enviadas, máximo 3). `catalogo` = { clave: { nombre, fotos: [archivo] } }.
+ */
+function extraerFotos(texto, catalogo, yaEnviadas) {
+  const pedidas = [];
+  const limpio = String(texto == null ? '' : texto)
+    .replace(MARCA_FOTOS, (_, lista) => {
+      for (const c of lista.split(/[,;]/)) pedidas.push(claveFoto(c));
+      return '';
+    })
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+  const omitir = new Set(yaEnviadas || []);
+  const claves = [];
+  for (const c of pedidas) {
+    if (claves.length >= MAX_TIPOS_FOTOS) break;
+    if (!c || omitir.has(c) || claves.includes(c)) continue;
+    if (!Object.prototype.hasOwnProperty.call(catalogo || {}, c)) continue;
+    claves.push(c);
+  }
+  return { texto: limpio, claves };
+}
+
+/** Mensajes de imagen de WhatsApp para esas claves: enlace bajo `base` y pie fijo del catálogo. */
+function mensajesFotos(claves, catalogo, base) {
+  const raiz = String(base || '').replace(/\/+$/, '');
+  const fotos = [];
+  for (const c of claves || []) {
+    const t = catalogo[c];
+    if (!t) continue;
+    for (const archivo of t.fotos.slice(0, 2)) fotos.push({ clave: c, link: raiz + '/wa/' + archivo, caption: t.nombre });
+  }
+  return fotos;
+}
+
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 const diaUTC = (s) => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10));
 const fechaValida = (s) => FECHA.test(s) && new Date(diaUTC(s)).toISOString().slice(0, 10) === s;
@@ -250,6 +297,8 @@ const guardia = {
   pideAsesor,
   envolverMensaje,
   revisarSalida,
+  extraerFotos,
+  mensajesFotos,
   prepararPrereserva,
   extraerMensajes,
   firmaValida,

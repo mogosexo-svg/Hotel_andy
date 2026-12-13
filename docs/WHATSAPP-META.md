@@ -14,6 +14,7 @@
 | Texto sospechoso (inyección de prompt) | No llega al modelo: pasa a recepción con el motivo. |
 | **Foto o PDF** (comprobante) | Se guarda, queda **por aprobar** en el panel (**Pagos**) y llega un aviso a la dueña y a recepción. Nunca se confirma solo. |
 | Audio u otro archivo | Le pide que lo escriba. |
+| Pregunta por cuartos o pide fotos | Antes del texto con las opciones llegan 1 o 2 fotos de cada cuarto ofrecido (máximo 6), con el nombre del cuarto como pie. No repite las de un cuarto a la misma persona en 24 horas. Las fotos salen de `WEB_URL`; si esa web no responde, de `WEB_URL_RESPALDO` (Cloudflare). |
 
 **Avisos al equipo** (plantillas, cada minuto): comprobante por aprobar, cliente por atender, venta cobrada anulada (solo dueña), insumo por acabarse, cuarto no listo, cuarto desocupado (limpieza), arreglo pendiente, cierre de caja.
 Cada usuario recibe avisos en el número que tenga en **Ajustes › Usuarios › WhatsApp**.
@@ -84,7 +85,7 @@ Ninguna empieza ni termina con la variable (Meta las rechaza) y ninguna lleva em
 ## Parte 2 · n8n (nosotros)
 
 1. **Servidor**: `n8n/docker-compose.yml` en un VPS con HTTPS (Caddy o Cloudflare Tunnel). En el servidor: `N8N_HOST`, `N8N_PROTOCOL=https`, `WEBHOOK_URL`, `N8N_SECURE_COOKIE=true` y `N8N_PROXY_HOPS=1` si va detrás de un proxy.
-2. **`n8n/.env`**: copia `n8n/.env.example` y llena la sección *WhatsApp*. `HOTEL_ID` sale de la tabla `hoteles` en Supabase.
+2. **`n8n/.env`**: copia `n8n/.env.example` y llena la sección *WhatsApp*. `HOTEL_ID` sale de la tabla `hoteles` en Supabase. `WEB_URL` y `WEB_URL_RESPALDO` ya traen la web de Vercel y la de Cloudflare: cámbialas cuando se conecte el dominio propio.
 3. **Credenciales** (en n8n › Credentials, con estos nombres exactos para que los flujos las encuentren):
 
    | Nombre | Tipo | Valor |
@@ -108,6 +109,7 @@ Ninguna empieza ni termina con la variable (Meta las rechaza) y ninguna lleva em
 ### Prueba antes de entregar (con el número de prueba de Meta)
 - [ ] El webhook se verifica en Meta (paso 9) y un POST sin firma no aparece en las ejecuciones con mensajes.
 - [ ] "Hola, ¿hay cuarto doble para el 24 y 25?" → responde con precios reales, igual que la web.
+- [ ] Pregunta por cuartos → llegan las fotos de cada opción y luego el texto, sin la línea `[fotos: …]`. Repetir la pregunta → no repite las fotos.
 - [ ] Aparta un cuarto → llega el mensaje con código y datos de transferencia, y la pre-reserva aparece en el panel con origen WhatsApp.
 - [ ] Foto de un comprobante → aparece en **Pagos** y llega la plantilla `comprobante_por_aprobar` a la dueña y a recepción.
 - [ ] Desde un número +57 o +1 → saludo bilingüe, aparece en **WhatsApp** del panel y llega `atender_cliente` a recepción.
