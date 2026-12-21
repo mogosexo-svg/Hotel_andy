@@ -224,11 +224,26 @@ function prepararPrereserva(args, telefono, hoy) {
   };
 }
 
-/**
- * Mensajes de un webhook de WhatsApp Cloud API (Meta). Ignora estados (entregado, leído).
- * Cada uno: { wa_id, telefono, nombre, tipo: 'texto'|'imagen'|'otro', texto, media_id, mime, phone_number_id }.
+/*
+ * Proveedor de WhatsApp: `WA_PROVEEDOR=meta` (Cloud API directa, por defecto) o `zernio` (la misma Cloud API
+ * detrás de la API de Zernio). Los flujos son los mismos; solo cambian la entrada (formato y firma del webhook)
+ * y la petición de envío (URL, cuerpo y credencial de n8n).
+ * Zernio (SDK oficial @zernio/node 0.4.279 y @zernio/chat-sdk-adapter 1.0.1):
+ *   - Webhook v1: { event: 'message.received', message, conversation, account, metadata }, firma X-Zernio-Signature
+ *     = HMAC-SHA256 en hex del cuerpo crudo.
+ *   - Webhook v2: { type: 'message.received', apiVersion: 2, data: { object, conversation, metadata } }, firma
+ *     Standard Webhooks (webhook-id, webhook-timestamp, webhook-signature).
+ *   - Envío: POST https://api.zernio.com/v2/messages con Idempotency-Key (la v1 se apaga el 7 de marzo de 2027).
  */
-function extraerMensajes(body) {
+const GRAPH = 'https://graph.facebook.com/v23.0';
+const ZERNIO_API = 'https://api.zernio.com/v2';
+// La foto de un comprobante por Zernio se baja con la clave de Zernio: solo de sus servidores, nunca de otro host.
+const MEDIA_ZERNIO = /^https:\/\/(api\.)?zernio\.com\//i;
+
+const proveedorWa = (env) => (String((env && env.WA_PROVEEDOR) || '').trim().toLowerCase() === 'zernio' ? 'zernio' : 'meta');
+
+/** Mensajes de un webhook de WhatsApp Cloud API (Meta). Ignora estados (entregado, leído). */
+function extraerMeta(body) {
   const salida = [];
   if (!body || body.object !== 'whatsapp_business_account' || !Array.isArray(body.entry)) return salida;
   for (const entry of body.entry) {
@@ -239,12 +254,16 @@ function extraerMensajes(body) {
       for (const m of v.messages) {
         const contacto = contactos.find((c) => c.wa_id === m.from) || {};
         const base = {
+          proveedor: 'meta',
           wa_id: m.id,
           telefono: normalizarTelefono(m.from),
           nombre: limpiarEntrada((contacto.profile && contacto.profile.name) || '').slice(0, 80),
           phone_number_id: v.metadata && v.metadata.phone_number_id,
+          zernio_conversacion: null,
+          zernio_cuenta: null,
           texto: '',
           media_id: null,
+          media_url: null,
           mime: null,
         };
         if (!base.telefono || !base.wa_id) continue;
@@ -262,12 +281,148 @@ function extraerMensajes(body) {
   return salida;
 }
 
+/**
+ * Mensaje de un webhook `message.received` de Zernio (v1 o v2). Solo entrantes de WhatsApp; ignora pruebas,
+ * mensajes salientes y los que atiende otra app (standby). Sin teléfono (usuario con nombre de usuario) no se procesa.
+ */
+function extraerZernio(body) {
+  if (!body || body.test) return [];
+  let x, cuenta, nombre, telCrudo, metadata;
+  if (body.event === 'message.received' && body.message) {
+    x = body.message;
+    const s = x.sender || {};
+    cuenta = body.account && (body.account.accountId || body.account.id);
+    nombre = s.name;
+    telCrudo = s.phoneNumber || (/^\+?\d{8,15}$/.test(String(s.id || '')) ? s.id : null);
+    metadata = body.metadata;
+    x = { id: x.platformMessageId || x.id, conversacion: x.conversationId, platform: x.platform, direction: x.direction, texto: x.text, adjuntos: x.attachments };
+  } else if (body.type === 'message.received' && body.apiVersion === 2 && body.data && body.data.object) {
+    const o = body.data.object;
+    cuenta = o.accountId;
+    nombre = o.senderName;
+    telCrudo = o.senderPhoneNumber || (/^\+?\d{8,15}$/.test(String(o.senderId || '')) ? o.senderId : null);
+    metadata = body.data.metadata;
+    x = { id: o.id, conversacion: o.conversationId, platform: o.platform, direction: o.direction, texto: o.message, adjuntos: o.attachments };
+  } else return [];
+  if (x.platform !== 'whatsapp' || x.direction !== 'incoming') return [];
+  if (metadata && metadata.standby) return [];
+  const base = {
+    proveedor: 'zernio',
+    wa_id: x.id,
+    telefono: normalizarTelefono(telCrudo),
+    nombre: limpiarEntrada(nombre || '').slice(0, 80),
+    phone_number_id: null,
+    zernio_conversacion: x.conversacion || null,
+    zernio_cuenta: cuenta || null,
+    texto: '',
+    media_id: null,
+    media_url: null,
+    mime: null,
+  };
+  if (!base.telefono || !base.wa_id || !base.zernio_conversacion) return [];
+  const texto = typeof x.texto === 'string' ? x.texto : '';
+  const a = Array.isArray(x.adjuntos) && x.adjuntos[0];
+  if (a) {
+    const mime = a.mimeType || (a.type === 'image' ? 'image/jpeg' : '');
+    const sirve = (a.type === 'image' || a.type === 'file' || a.type === 'document') && /^(application\/pdf|image\/)/.test(mime);
+    if (sirve && MEDIA_ZERNIO.test(String(a.url || ''))) return [{ ...base, tipo: 'imagen', texto, media_url: a.url, mime }];
+    return [{ ...base, tipo: 'otro' }];
+  }
+  if (texto.trim()) return [{ ...base, tipo: 'texto', texto }];
+  return [{ ...base, tipo: 'otro' }];
+}
+
+/**
+ * Mensajes de un webhook de WhatsApp, de Meta o de Zernio. Con `proveedor` solo acepta ese formato.
+ * Cada uno: { proveedor, wa_id, telefono, nombre, tipo: 'texto'|'imagen'|'otro', texto, media_id (Meta), media_url (Zernio),
+ * mime, phone_number_id (Meta), zernio_conversacion, zernio_cuenta }.
+ */
+function extraerMensajes(body, proveedor) {
+  if (proveedor === 'zernio') return extraerZernio(body);
+  if (proveedor === 'meta') return extraerMeta(body);
+  return body && body.object ? extraerMeta(body) : extraerZernio(body);
+}
+
 /** Firma X-Hub-Signature-256 de Meta. `crypto` es el módulo de Node (n8n: NODE_FUNCTION_ALLOW_BUILTIN=crypto). */
 function firmaValida(cuerpoCrudo, cabecera, secreto, crypto) {
   if (!secreto || typeof cabecera !== 'string' || !cabecera.startsWith('sha256=')) return false;
   const esperada = Buffer.from('sha256=' + crypto.createHmac('sha256', secreto).update(cuerpoCrudo).digest('hex'));
   const recibida = Buffer.from(cabecera);
   return esperada.length === recibida.length && crypto.timingSafeEqual(esperada, recibida);
+}
+
+const iguales = (a, b, crypto) => a.length === b.length && crypto.timingSafeEqual(a, b);
+
+/**
+ * Firma de un webhook de Zernio. v1: X-Zernio-Signature (HMAC-SHA256 en hex del cuerpo).
+ * v2: Standard Webhooks, HMAC-SHA256 en base64 de `id.timestamp.cuerpo` en webhook-signature ("v1,<firma>", varias
+ * separadas por espacio), con 5 minutos de margen. Un secreto `whsec_…` firma con sus bytes en base64; otro, como texto.
+ */
+function firmaZernioValida(cuerpoCrudo, cabeceras, secreto, crypto, ahoraSeg) {
+  const c = cabeceras || {};
+  if (!secreto) return false;
+  const cuerpo = Buffer.isBuffer(cuerpoCrudo) ? cuerpoCrudo : Buffer.from(String(cuerpoCrudo == null ? '' : cuerpoCrudo));
+  if (typeof c['webhook-signature'] === 'string') {
+    const id = c['webhook-id'];
+    const ts = Number(c['webhook-timestamp']);
+    const ahora = ahoraSeg == null ? Math.floor(Date.now() / 1000) : ahoraSeg;
+    if (!id || !Number.isFinite(ts) || Math.abs(ahora - ts) > 300) return false;
+    const clave = secreto.startsWith('whsec_') ? Buffer.from(secreto.slice(6), 'base64') : Buffer.from(secreto);
+    const esperada = Buffer.from(
+      crypto.createHmac('sha256', clave).update(Buffer.concat([Buffer.from(id + '.' + c['webhook-timestamp'] + '.'), cuerpo])).digest('base64'),
+    );
+    return c['webhook-signature'].split(' ').some((f) => f.startsWith('v1,') && iguales(Buffer.from(f.slice(3)), esperada, crypto));
+  }
+  const hex = c['x-zernio-signature'];
+  if (typeof hex !== 'string' || !/^[0-9a-f]{64}$/i.test(hex)) return false;
+  return iguales(Buffer.from(hex.toLowerCase()), Buffer.from(crypto.createHmac('sha256', secreto).update(cuerpo).digest('hex')), crypto);
+}
+
+/** ¿El webhook viene firmado por el proveedor configurado? Sin secreto configurado no pasa nada. */
+function webhookValido(env, cuerpoCrudo, cabeceras, crypto, ahoraSeg) {
+  const e = env || {};
+  const c = cabeceras || {};
+  if (proveedorWa(e) === 'zernio') return firmaZernioValida(cuerpoCrudo, c, e.ZERNIO_WEBHOOK_SECRET, crypto, ahoraSeg);
+  return firmaValida(cuerpoCrudo, c['x-hub-signature-256'], e.WA_APP_SECRET, crypto);
+}
+
+/**
+ * Petición de envío según el proveedor: { proveedor, url, body }. La clave va en la credencial de n8n
+ * ("WhatsApp Meta (Bearer)" o "Zernio (Bearer)"), nunca aquí.
+ * destino: { telefono, zernio_conversacion }. contenido: { tipo: 'texto', texto } | { tipo: 'imagen', link, caption }
+ * | { tipo: 'plantilla', nombre, variables, idioma }.
+ * Por Zernio, texto e imagen responden en la conversación; una plantilla (aviso al equipo) va al teléfono.
+ */
+function armarEnvio(env, destino, contenido) {
+  const e = env || {};
+  const d = destino || {};
+  const c = contenido || {};
+  const tel = normalizarTelefono(d.telefono) || '';
+  const idioma = c.idioma || e.WA_PLANTILLA_IDIOMA || 'es';
+  if (proveedorWa(e) === 'meta') {
+    const base = { messaging_product: 'whatsapp', recipient_type: 'individual', to: tel.replace('+', '') };
+    let body;
+    if (c.tipo === 'imagen') body = { ...base, type: 'image', image: { link: c.link, caption: c.caption } };
+    else if (c.tipo === 'plantilla') body = { ...base, type: 'template', template: { name: c.nombre, language: { code: idioma }, components: componentesPlantilla(c.variables) } };
+    else body = { ...base, type: 'text', text: { body: String(c.texto == null ? '' : c.texto), preview_url: false } };
+    return { proveedor: 'meta', url: GRAPH + '/' + (e.WA_PHONE_NUMBER_ID || '') + '/messages', body };
+  }
+  const url = String(e.ZERNIO_API_URL || ZERNIO_API).replace(/\/+$/, '') + '/messages';
+  const a = c.tipo !== 'plantilla' && d.zernio_conversacion ? { conversationId: d.zernio_conversacion } : { accountId: e.ZERNIO_ACCOUNT_ID || '', to: tel };
+  let body;
+  if (c.tipo === 'imagen') body = { ...a, attachmentUrl: c.link, attachmentType: 'image', message: c.caption };
+  else if (c.tipo === 'plantilla') body = { ...a, template: { name: c.nombre, language: idioma, components: componentesPlantilla(c.variables) } };
+  else body = { ...a, message: String(c.texto == null ? '' : c.texto), linkPreview: false };
+  return { proveedor: 'zernio', url, body };
+}
+
+/** Id del mensaje enviado en la respuesta del proveedor (Meta: messages[0].id; Zernio: messageId), o null. */
+function idEnviado(r) {
+  if (!r || typeof r !== 'object') return null;
+  if (Array.isArray(r.messages) && r.messages[0] && r.messages[0].id) return r.messages[0].id;
+  if (r.messageId) return r.messageId;
+  if (Array.isArray(r.messageIds) && r.messageIds[0]) return r.messageIds[0];
+  return null;
 }
 
 /** Nombre del archivo del comprobante en Storage: <hotel>/comprobantes/<fecha>-<wa_id>.<ext> */
@@ -300,8 +455,13 @@ const guardia = {
   extraerFotos,
   mensajesFotos,
   prepararPrereserva,
+  proveedorWa,
   extraerMensajes,
   firmaValida,
+  firmaZernioValida,
+  webhookValido,
+  armarEnvio,
+  idEnviado,
   rutaComprobante,
   componentesPlantilla,
 };

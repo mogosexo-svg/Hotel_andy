@@ -41,7 +41,7 @@ services:
       N8N_SECURE_COOKIE: ${N8N_SECURE_COOKIE:-false}
       N8N_DIAGNOSTICS_ENABLED: 'false'
       N8N_RUNNERS_ENABLED: 'true'
-      # Los flujos de WhatsApp leen su configuración de aquí ($env) y validan la firma de Meta con crypto.
+      # Los flujos de WhatsApp leen su configuración de aquí ($env) y validan la firma de Meta o Zernio con crypto.
       N8N_BLOCK_ENV_ACCESS_IN_NODE: 'false'
       NODE_FUNCTION_ALLOW_BUILTIN: crypto
       HOTEL_ID: ${HOTEL_ID:-}
@@ -50,6 +50,11 @@ services:
       WA_APP_SECRET: ${WA_APP_SECRET:-}
       WA_VERIFY_TOKEN: ${WA_VERIFY_TOKEN:-}
       WA_PLANTILLA_IDIOMA: ${WA_PLANTILLA_IDIOMA:-es}
+      # meta (por defecto) o zernio. Las claves de envío van en las credenciales de n8n, no aquí.
+      WA_PROVEEDOR: ${WA_PROVEEDOR:-meta}
+      ZERNIO_ACCOUNT_ID: ${ZERNIO_ACCOUNT_ID:-}
+      ZERNIO_WEBHOOK_SECRET: ${ZERNIO_WEBHOOK_SECRET:-}
+      ZERNIO_API_URL: ${ZERNIO_API_URL:-https://api.zernio.com/v2}
       # Fotos de los cuartos que manda el bot: web principal (Vercel) y respaldo (Cloudflare Pages).
       WEB_URL: ${WEB_URL:-https://hotelandy.vercel.app}
       WEB_URL_RESPALDO: ${WEB_URL_RESPALDO:-https://hotel-andy-atacames.pages.dev}

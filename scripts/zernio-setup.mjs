@@ -1,9 +1,13 @@
 // Zernio: crea (o reutiliza) el perfil del Hotel Andy y genera un enlace para conectar su primera cuenta.
 // Uso:  pnpm zernio:setup [plataforma]     (por defecto: whatsapp)
 // Lee ZERNIO_API_KEY de .env. Opcionales: ZERNIO_REDIRECT_URL, ZERNIO_ONBOARDING (p. ej. "api" para WhatsApp sin coexistencia).
+// Con ZERNIO_WEBHOOK_URL y ZERNIO_WEBHOOK_SECRET también crea (o reutiliza) el webhook `message.received` hacia n8n.
 // Docs: https://zernio.com/llms.txt · https://docs.zernio.com/platforms/whatsapp · https://docs.zernio.com/multi-tenant
+// (API v2 de webhooks según el SDK oficial @zernio/node: POST https://api.zernio.com/v2/webhooks con Idempotency-Key)
+import { randomUUID } from 'node:crypto';
 
 const BASE = process.env.ZERNIO_BASE_URL ?? 'https://zernio.com/api/v1';
+const BASE_V2 = process.env.ZERNIO_API_URL ?? 'https://api.zernio.com/v2';
 const KEY = process.env.ZERNIO_API_KEY;
 const HOTEL = { name: 'Hotel Andy', externalId: '00000000-0000-4000-8000-0000000a0d1e' }; // externalId = hoteles.id en Supabase
 const platform = process.argv[2] ?? 'whatsapp';
@@ -13,10 +17,10 @@ if (!KEY) {
   process.exit(1);
 }
 
-async function api(method, path, body) {
-  const res = await fetch(BASE + path, {
+async function api(method, path, body, base = BASE) {
+  const res = await fetch(base + path, {
     method,
-    headers: { Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json' },
+    headers: { Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json', ...(base === BASE_V2 && method === 'POST' ? { 'Idempotency-Key': randomUUID() } : {}) },
     body: body && JSON.stringify(body),
   });
   const data = await res.json().catch(() => ({}));
@@ -61,3 +65,26 @@ if (r.data.alreadyConnected) {
   console.log(`\nAbre este enlace para conectar ${platform} (caduca pronto):\n${r.data.authUrl}\n`);
 }
 console.log(`Guarda en .env:  ZERNIO_PROFILE_ID=${profileId}`);
+
+// 3. Cuenta conectada: n8n la necesita (ZERNIO_ACCOUNT_ID) para mandar plantillas de aviso al equipo.
+r = await api('GET', `/accounts?${new URLSearchParams({ profileId, platform })}`);
+const cuenta = r.status === 200 ? r.data.accounts?.[0]?._id : null;
+if (cuenta) console.log(`Guarda en n8n/.env:  ZERNIO_ACCOUNT_ID=${cuenta}`);
+else console.log('Todavía no hay cuenta conectada: abre el enlace y vuelve a correr este comando.');
+
+// 4. Webhook hacia n8n (opcional). El secreto va igual en n8n/.env (ZERNIO_WEBHOOK_SECRET); nunca se imprime.
+const URL_WEBHOOK = process.env.ZERNIO_WEBHOOK_URL;
+const SECRETO = process.env.ZERNIO_WEBHOOK_SECRET;
+if (URL_WEBHOOK && SECRETO) {
+  r = await api('GET', '/webhooks', undefined, BASE_V2);
+  if (r.status !== 200) fallar('listar webhooks', r);
+  const existente = (r.data.data ?? []).find((w) => w.url === URL_WEBHOOK);
+  if (existente) console.log(`Webhook existente: ${existente.id} (${existente.isActive ? 'activo' : 'INACTIVO: actívalo en Zernio'})`);
+  else {
+    r = await api('POST', '/webhooks', { name: 'n8n Hotel Andy', url: URL_WEBHOOK, secret: SECRETO, events: ['message.received'], profileIds: [profileId] }, BASE_V2);
+    if (r.status !== 201 && r.status !== 200) fallar('crear webhook', r);
+    console.log(`Webhook creado: ${r.data.id} → ${URL_WEBHOOK}`);
+  }
+} else {
+  console.log('Para crear el webhook: pon ZERNIO_WEBHOOK_URL (https://TU-N8N/webhook/whatsapp) y ZERNIO_WEBHOOK_SECRET en .env y vuelve a correrlo.');
+}

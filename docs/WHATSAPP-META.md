@@ -27,7 +27,7 @@ Cada usuario recibe avisos en el número que tenga en **Ajustes › Usuarios ›
    - El teléfono sale de la conversación, nunca del modelo. Las fechas, las personas y el nombre se validan antes de llamar a la base, y la base vuelve a validar todo (tope de 14 noches, 2 pre-reservas por teléfono, 10 por canal).
    - La cuenta bancaria nunca pasa por el modelo: un nodo fijo se la manda al cliente.
 4. **Salida**: si la respuesta filtra instrucciones, claves o nombres internos, trae enlaces fuera de `hotelandyatacames.org`, o promete "reserva confirmada" o un reembolso, no se envía y la conversación pasa a una persona.
-5. **Webhook firmado**: se rechaza todo POST sin firma `X-Hub-Signature-256` válida de Meta.
+5. **Webhook firmado**: se rechaza todo POST sin firma válida del proveedor configurado (`X-Hub-Signature-256` de Meta o la de Zernio, ver Parte 3).
 
 Tests: `pnpm test` (`src/lib/whatsapp/guardia.test.ts` y `flujos.test.ts`: ejecutan el código real de cada nodo).
 
@@ -91,7 +91,8 @@ Ninguna empieza ni termina con la variable (Meta las rechaza) y ninguna lleva em
    | Nombre | Tipo | Valor |
    |---|---|---|
    | `Supabase secret (service_role)` | Header Auth | Nombre `apikey` · valor: la clave secreta de Supabase (Settings › API Keys › Secret). |
-   | `WhatsApp Meta (Bearer)` | Header Auth | Nombre `Authorization` · valor `Bearer <token del paso 5>`. |
+   | `WhatsApp Meta (Bearer)` | Header Auth | Nombre `Authorization` · valor `Bearer <token del paso 5>`. Con Zernio, créala igual con cualquier valor (los nodos de Meta la piden aunque no se usen). |
+   | `Zernio (Bearer)` | Header Auth | Solo con `WA_PROVEEDOR=zernio` (Parte 3): `Authorization` · `Bearer <api key de Zernio>`. Con Meta, créala con cualquier valor. |
    | `Anthropic` | Anthropic | La API key de Anthropic. |
    | `MCP hotel-andy (Bearer)` | Bearer Auth | Un token largo que inventas (`openssl rand -hex 32`). El mismo en el servidor y en el cliente MCP. |
    | La que ya usaba `mcp-hotel-andy.json` | Header Auth | `apikey` · clave **publicable** (las consultas públicas no usan la secreta). |
@@ -118,5 +119,29 @@ Ninguna empieza ni termina con la variable (Meta las rechaza) y ninguna lleva em
 - [ ] Check-out de un cuarto → llega `cuarto_desocupado` a limpieza en menos de un minuto.
 - [ ] Recepción anula una venta cobrada → llega `venta_anulada` a la dueña.
 
-## Si se usa Zernio en vez de la API directa de Meta
-Los flujos hablan con la Cloud API de Meta en solo tres nodos: **Enviar WhatsApp**, **Enviar datos de pago** y **Enviar plantilla**, más el webhook de entrada. Para cambiar de proveedor se cambian esos nodos y la función `extraerMensajes` de la guardia. Lo demás queda igual.
+## Parte 3 · Zernio en vez de la API directa de Meta (`WA_PROVEEDOR=zernio`)
+
+Zernio es la misma WhatsApp Cloud API oficial de Meta detrás de su propia API. Ahorra la app de Meta, el token de System User y el webhook de Meta (pasos 3, 5, 6, 9 y 10 de la Parte 1): el número se conecta con el *Embedded Signup* de Meta desde un enlace. **Siguen haciendo falta** el portafolio verificado (pasos 1 y 2), el número nuevo, el método de pago y las plantillas aprobadas (pasos 7 y 8).
+
+Los flujos son los mismos para los dos proveedores. Con `WA_PROVEEDOR=zernio` en `n8n/.env`:
+- **Entrada**: el webhook `https://<dominio-de-n8n>/webhook/whatsapp` acepta solo eventos `message.received` de Zernio firmados con `ZERNIO_WEBHOOK_SECRET` (firma `X-Zernio-Signature` del webhook v1 o `webhook-signature` de Standard Webhooks del v2). Ignora mensajes salientes, de otras redes, pruebas y los que atiende otra app.
+- **Salida**: cada envío (**Enviar WhatsApp**, **Enviar foto**, **Enviar datos de pago**, **Enviar plantilla**) tiene dos ramas: la de Meta y la de Zernio (`POST https://api.zernio.com/v2/messages`, con `Idempotency-Key` para que un reintento no mande el mensaje dos veces). Las respuestas van a la conversación de Zernio; los avisos al equipo van por plantilla al número de cada persona, desde `ZERNIO_ACCOUNT_ID`.
+- **Comprobantes**: la foto o el PDF se bajan del enlace de Zernio con su clave. Solo se aceptan enlaces de `zernio.com`: la clave nunca sale a otro servidor.
+- La guardia, el filtro +593, las fotos de los cuartos (con la web de respaldo) y el registro de mensajes en el panel son los mismos.
+
+### Pasos (la dueña con nosotros)
+1. **Cuenta**: crea la cuenta en zernio.com con el correo del hotel. Zernio da 2 cuentas conectadas gratis; para WhatsApp puede pedir una tarjeta en el equipo (si el script responde HTTP 402, agrégala en la facturación de Zernio).
+2. **API key**: en el panel de Zernio › API Keys, crea una. Va en **dos** lugares y en ningún otro (ni chat, ni correo, ni repositorio, ni `n8n/.env`):
+   - en el `.env` raíz de tu PC (`ZERNIO_API_KEY`), solo para correr el script del paso 4;
+   - en n8n › Credentials › nueva **Header Auth** llamada exactamente `Zernio (Bearer)`: nombre `Authorization`, valor `Bearer <api key>`.
+3. **Secreto del webhook**: genera uno con `openssl rand -hex 32` (sin prefijo `whsec_`). Ponlo como `ZERNIO_WEBHOOK_SECRET` en el `.env` raíz **y** en `n8n/.env`. Pon también `ZERNIO_WEBHOOK_URL=https://<dominio-de-n8n>/webhook/whatsapp` en el `.env` raíz.
+4. **`pnpm zernio:setup`**: crea (o reutiliza) el perfil del hotel e imprime el enlace para conectar el número. La dueña lo abre y sigue el registro de Meta (`ZERNIO_ONBOARDING=api` conecta sin coexistencia con la app de WhatsApp Business). Vuelve a correr el comando cuando termine:
+   - imprime `ZERNIO_ACCOUNT_ID=…` → cópialo a `n8n/.env`;
+   - crea el webhook `message.received` hacia n8n con el secreto del paso 3 (si ya existe con esa URL, lo reutiliza).
+5. **`n8n/.env`**: `WA_PROVEEDOR=zernio`, `ZERNIO_ACCOUNT_ID` y `ZERNIO_WEBHOOK_SECRET`. `WA_PHONE_NUMBER_ID`, `WA_APP_SECRET` y `WA_VERIFY_TOKEN` quedan vacíos. Reinicia n8n (`docker compose up -d`).
+6. **Plantillas**: se aprueban igual que en el paso 8 de la Parte 1 (en Zernio o en el WhatsApp Manager de Meta), con los mismos nombres e idioma `es`.
+7. **Prueba**: la misma lista de "Prueba antes de entregar". Además, un POST al webhook sin la firma de Zernio no debe aparecer en las ejecuciones con mensajes.
+
+Para volver a Meta basta con `WA_PROVEEDOR=meta` y la credencial `WhatsApp Meta (Bearer)`: no hay que reimportar los flujos.
+
+**Fuente de los formatos**: SDK oficial `@zernio/node` 0.4.279 (tipos generados de su OpenAPI) y `@zernio/chat-sdk-adapter` 1.0.1 (verificación de firma). La API v1 de Zernio se apaga el 7 de marzo de 2027; los flujos envían por la v2. Antes de encender, confirma con un mensaje real que una foto con pie llegue como **una** imagen con su nombre (la API no garantiza si el pie va dentro de la foto o como mensaje aparte).
