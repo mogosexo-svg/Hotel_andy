@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type SyntheticEvent } from 'react';
+import { useEffect, useMemo, useState, type SyntheticEvent, useRef } from 'react';
 import { Ayuda, Para } from '../../ui/Ayuda';
 import '../../styles/comprobantes.css';
 import { usePerfil } from '../../data/sesion';
@@ -9,6 +9,7 @@ import { centavosATexto, dinero, fechaCorta, hace } from '../../lib/format';
 import { Aviso, Boton, ErrorCarga, Hoja, Skeleton } from '../../ui/kit';
 import { Icon } from '../../ui/Icon';
 import { useToast } from '../../ui/Toast';
+import { useFlip } from '../../ui/flip';
 import { ChipReserva, useAhora } from '../reservas/piezas';
 import { cuentaAtras } from '../reservas/logica';
 import { coincide, MOTIVOS_RAPIDOS, montoEditable, montoSugerido, type Candidata } from './logica';
@@ -27,6 +28,9 @@ export function Comprobantes({ datos }: { datos: Datos }) {
     cerrar();
     void refrescar();
   };
+  // Al aceptar o rechazar, la tarjeta se va con un fundido y las demás suben a su sitio (FLIP).
+  const listaRef = useRef<HTMLUListElement>(null);
+  useFlip(listaRef, lista);
 
   return (
     <section className="pantalla pantalla--comp">
@@ -51,9 +55,9 @@ export function Comprobantes({ datos }: { datos: Datos }) {
       ) : lista.length === 0 ? (
         <Aviso foto="terraza" icono="libre" titulo="Todo al día" texto="No hay comprobantes por revisar. Cuando un huésped mande su anticipo, aparece aquí al instante." />
       ) : (
-        <ul className="comp-lista">
+        <ul className="comp-lista" ref={listaRef}>
           {lista.map((c) => (
-            <li key={c.comprobante_id}>
+            <li key={c.comprobante_id} data-flip={c.comprobante_id}>
               <Tarjeta c={c} ahora={ahora} abrir={(tipo) => setAccion({ tipo, id: c.comprobante_id })} />
             </li>
           ))}

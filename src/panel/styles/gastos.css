@@ -441,3 +441,36 @@
     transition: none;
   }
 }
+
+/* ---------- Movimiento: dona que entra girando, trozos en orden y filas en cascada ---------- */
+.gas-lista {
+  position: relative;
+  /* La fila que se va sale 32 px hacia el lado: que no abra un scroll horizontal en el celular. */
+  overflow-x: clip;
+  overflow-clip-margin: var(--s-2); /* las filas que se van (FLIP) se posicionan aquí */
+}
+.gas-fila {
+  animation: item-in var(--d-3) var(--ease) backwards;
+  animation-delay: calc(min(var(--i, 0), 8) * 35ms);
+}
+.gas-dona__aro {
+  transform-origin: 80px 80px;
+  animation: gas-aro var(--d-3) var(--ease) backwards;
+}
+.gas-dona__trozo {
+  animation: aparece var(--d-2) var(--ease) backwards;
+  animation-delay: calc(var(--i, 0) * 60ms + 80ms);
+}
+@keyframes gas-aro {
+  from {
+    opacity: 0;
+    transform: rotate(-60deg) scale(0.92);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gas-fila,
+  .gas-dona__aro,
+  .gas-dona__trozo {
+    animation: none;
+  }
+}

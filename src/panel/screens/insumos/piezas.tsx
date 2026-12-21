@@ -5,6 +5,9 @@ import type { NivelStock } from '../../lib/stock';
 import type { Prod } from '../../data/insumos';
 import { cantidadATexto, coincide, parseCantidad } from './logica';
 import { numero, unidadPlural } from '../../lib/format';
+import { CifraViva } from '../caja/CifraViva';
+
+const enteroStock = (n: number) => numero(Math.round(n));
 
 /** `Hoja` del kit vuelve a enfocar si cambia `onCerrar`: este envoltorio le da siempre la misma función. */
 export function HojaEstable({ titulo, onCerrar, children }: { titulo: ReactNode; onCerrar: () => void; children: ReactNode }) {
@@ -200,8 +203,10 @@ export function ChipStock({ nivel }: { nivel: NivelStock }) {
         : nivel === 'sin_contar'
           ? (['e-mantenimiento', 'inventario', 'Sin contar'] as const)
           : (['e-libre', 'libre', 'Hay'] as const);
+  const avisa = nivel === 'agotado' || nivel === 'bajo';
+  // "Se está acabando" / "Se acabó" llaman la atención una sola vez (un anillo que se abre y se va), nunca en bucle.
   return (
-    <span className={`chip ${clase}`}>
+    <span key={nivel} className={`chip ${clase} ${avisa ? 'chip--avisa' : ''}`}>
       <Icon name={icono} />
       {palabra}
     </span>
@@ -214,7 +219,10 @@ export function Quedan({ stock, unidad }: { stock: number | null; unidad: string
   return (
     <span className="quedan">
       <span className="quedan__t">Quedan</span>
-      <span className="num quedan__n">{numero(stock)}</span>
+      {/* Si el stock cambia (venta, conteo, factura, Realtime), el número cuenta hasta el nuevo valor. */}
+      <span className="num quedan__n">
+        <CifraViva valor={stock} formato={Number.isInteger(stock) ? enteroStock : numero} />
+      </span>
       <span className="quedan__t">{unidadPlural(unidad, stock)}</span>
     </span>
   );

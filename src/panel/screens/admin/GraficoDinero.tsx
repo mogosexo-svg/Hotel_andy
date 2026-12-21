@@ -65,7 +65,8 @@ export function GraficoDinero({ dias }: { dias: ResumenAdmin['por_dia'] }) {
           let base = 0;
           const x = M.l + i * slot + (slot - ancho) / 2;
           return (
-            <g key={d.dia} opacity={sel == null || sel === i ? 1 : 0.45}>
+            // Cada día crece desde la base, en cascada corta de izquierda a derecha (solo al entrar).
+            <g key={d.dia} className="adm-dia" style={{ ['--i' as string]: i }} opacity={sel == null || sel === i ? 1 : 0.45}>
               {MEDIOS.map((m) => {
                 const v = d[m.id];
                 const y0 = y(base);

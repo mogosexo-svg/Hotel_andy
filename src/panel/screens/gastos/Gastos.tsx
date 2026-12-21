@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import '../../styles/caja.css';
 import '../../styles/insumos.css';
 import '../../styles/admin.css';
@@ -11,6 +11,8 @@ import { Aviso, Boton, ErrorCarga, Hoja, Skeleton } from '../../ui/kit';
 import { useToast } from '../../ui/Toast';
 import { SelectorPeriodo, usePeriodo } from '../admin/Periodo';
 import { DonaGastos } from './DonaGastos';
+import { DineroVivo } from '../caja/CifraViva';
+import { useFlip } from '../../ui/flip';
 import { RegistrarGasto } from './RegistrarGasto';
 import { conProporcion, filtrarLista, iconoCategoria, resultadoVista, sePuedeAnular, type CategoriaConParte } from './logica';
 
@@ -74,6 +76,8 @@ function Contenido({ d, onCambio }: { d: GastosResumen; onCambio: () => void }) 
   const cats = useMemo(() => conProporcion(d.por_categoria, d.total), [d.por_categoria, d.total]);
   const elegida = cats.find((c) => c.clave === filtro) ?? null;
   const lista = useMemo(() => filtrarLista(d.lista, d.por_categoria, elegida ? filtro : null), [d.lista, d.por_categoria, elegida, filtro]);
+  const listaRef = useRef<HTMLUListElement>(null);
+  useFlip(listaRef, lista);
 
   return (
     <>
@@ -82,19 +86,25 @@ function Contenido({ d, onCambio }: { d: GastosResumen; onCambio: () => void }) 
           <span className="gas-resultado__t">
             <Icon name="dinero" size="sm" /> Entró
           </span>
-          <b>{dinero(r.entro, true)}</b>
+          <b>
+            <DineroVivo centavos={r.entro} conCentavos alAparecer />
+          </b>
         </div>
         <div className="gas-resultado__col">
           <span className="gas-resultado__t">
             <Icon name="factura" size="sm" /> Se gastó
           </span>
-          <b>{dinero(r.gasto, true)}</b>
+          <b>
+            <DineroVivo centavos={r.gasto} conCentavos alAparecer />
+          </b>
         </div>
         <div className="gas-resultado__col gas-resultado__final">
           <span className="gas-resultado__t">
             <Icon name={r.negativo ? 'alerta' : 'tendencia'} size="sm" /> {r.palabra}
           </span>
-          <b>{dinero(r.monto, true)}</b>
+          <b>
+            <DineroVivo centavos={r.monto} conCentavos alAparecer />
+          </b>
         </div>
       </article>
 
@@ -128,9 +138,10 @@ function Contenido({ d, onCambio }: { d: GastosResumen; onCambio: () => void }) 
                 </Boton>
               </p>
             )}
-            <ul className="gas-lista">
-              {lista.map((f) => (
-                <li key={`${f.origen}-${f.id}`} className="card gas-fila">
+            {/* Al filtrar por categoría, las filas que quedan se deslizan a su sitio y las otras se van con un fundido (FLIP). */}
+            <ul className="gas-lista" ref={listaRef}>
+              {lista.map((f, i) => (
+                <li key={`${f.origen}-${f.id}`} data-flip={`${f.origen}-${f.id}`} className="card gas-fila" style={{ ['--i' as string]: i }}>
                   <span className="gas-fila__fecha">{fechaCorta(f.fecha)}</span>
                   <span className="gas-fila__quien">
                     <b>{f.concepto}</b>
@@ -177,7 +188,9 @@ function TarjetaCategoria({ c, activa, onClick }: { c: CategoriaConParte; activa
       </span>
       <span className="gas-cat__nombre">{c.etiqueta}</span>
       {c.origen === 'insumos' && <span className="gas-cat__marca">Compras de insumos</span>}
-      <b className="gas-cat__total">{dinero(c.total, true)}</b>
+      <b className="gas-cat__total">
+        <DineroVivo centavos={c.total} conCentavos />
+      </b>
       <span className="gas-cat__n">
         {c.n} {unidad} · {String(c.pct).replace('.', ',')} %
       </span>

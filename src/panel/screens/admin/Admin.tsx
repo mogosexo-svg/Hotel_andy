@@ -18,6 +18,10 @@ import { ChipDif } from '../caja/ChipDif';
 import { nombreTurno } from '../caja/logica';
 import { HojaReporte } from '../caja/Reporte';
 import { GraficoDinero } from './GraficoDinero';
+import { CifraViva, DineroVivo } from '../caja/CifraViva';
+
+/** 62.5 → "62,5 %" (redondeado a una décima mientras cuenta). */
+const porcentaje = (n: number) => `${String(Math.round(n * 10) / 10).replace('.', ',')} %`;
 import { fraseDiferencias } from './logica';
 import { SelectorPeriodo, usePeriodo } from './Periodo';
 
@@ -72,7 +76,7 @@ export function Admin({ ir }: { ir: (p: Pagina) => void }) {
   );
 }
 
-function Cifra({ icono, titulo, valor, children }: { icono: IconoNombre; titulo: string; valor: string; children?: React.ReactNode }) {
+function Cifra({ icono, titulo, valor, children }: { icono: IconoNombre; titulo: string; valor: React.ReactNode; children?: React.ReactNode }) {
   return (
     <article className="card adm-cifra">
       <h2>
@@ -99,13 +103,17 @@ function TarjetaGastos({ g, ir }: { g: GastosResumen; ir: (p: Pagina) => void })
       </span>
       <span className="adm-gastos__txt">
         <small>Gastos del período</small>
-        <b>{dinero(r.gasto, true)}</b>
+        <b>
+          <DineroVivo centavos={r.gasto} conCentavos alAparecer />
+        </b>
       </span>
       <span className={`adm-gastos__txt ${r.negativo ? 'adm-gastos--mal' : ''}`}>
         <small>
           {r.negativo && <Icon name="alerta" size="sm" />} {r.palabra}
         </small>
-        <b>{dinero(r.monto, true)}</b>
+        <b>
+          <DineroVivo centavos={r.monto} conCentavos alAparecer />
+        </b>
       </span>
       <span className="adm-gastos__ver">
         Ver los gastos <Icon name="siguiente" size="sm" />
@@ -134,21 +142,23 @@ function Resumen({
   return (
     <>
       <div className={`adm-cifras ${verOcupacion ? '' : 'adm-cifras--tres'}`}>
-        <Cifra icono="dinero" titulo="Entró" valor={dinero(d.ingresos.total, true)}>
+        <Cifra icono="dinero" titulo="Entró" valor={<DineroVivo centavos={d.ingresos.total} conCentavos alAparecer />}>
           <ul className="adm-medios">
             {MEDIO_FILA.map((m) => (
               <li key={m.medio}>
-                <Icon name={m.icono} size="sm" /> {m.palabra} <b>{dinero(porMedio(m.medio), true)}</b>
+                <Icon name={m.icono} size="sm" /> {m.palabra} <b>
+                  <DineroVivo centavos={porMedio(m.medio)} conCentavos alAparecer />
+                </b>
               </li>
             ))}
           </ul>
         </Cifra>
-        <Cifra icono="tendencia" titulo="Ganancia en ventas" valor={dinero(d.ventas.ganancia, true)}>
+        <Cifra icono="tendencia" titulo="Ganancia en ventas" valor={<DineroVivo centavos={d.ventas.ganancia} conCentavos alAparecer />}>
           <p className="adm-cifra__nota">
             Vendiste {dinero(d.ventas.total, true)}, te costó {dinero(d.ventas.costo, true)}
           </p>
         </Cifra>
-        <Cifra icono="factura" titulo="Te deben" valor={dinero(d.por_cobrar.centavos, true)}>
+        <Cifra icono="factura" titulo="Te deben" valor={<DineroVivo centavos={d.por_cobrar.centavos} conCentavos alAparecer />}>
           <p className="adm-cifra__nota">
             {debe === 0 ? 'Nadie debe nada hoy' : `${debe} ${debe === 1 ? 'reserva con saldo' : 'reservas con saldo'} (al día de hoy)`}
           </p>
@@ -166,7 +176,7 @@ function Resumen({
           )}
         </Cifra>
         {verOcupacion && (
-          <Cifra icono="cuartos" titulo="Ocupación promedio" valor={`${String(d.ocupacion_promedio_pct).replace('.', ',')} %`}>
+          <Cifra icono="cuartos" titulo="Ocupación promedio" valor={<CifraViva valor={d.ocupacion_promedio_pct} formato={porcentaje} alAparecer />}>
             <p className="adm-cifra__nota">de las habitaciones, en estos días</p>
           </Cifra>
         )}

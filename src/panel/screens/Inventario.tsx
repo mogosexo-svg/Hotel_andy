@@ -186,12 +186,21 @@ export function Inventario() {
             </div>
 
             {grupos.length === 0 ? (
-              <Aviso
-                icono="buscar"
-                titulo={buscando ? `No encontramos “${q.trim()}”` : 'No hay productos aquí'}
-                texto={buscando ? 'Revisa cómo está escrito, o crea el producto.' : undefined}
-                accion={buscando ? { texto: 'Crear este producto', onClick: () => setForm({ producto: undefined }), icono: 'mas' } : undefined}
-              />
+              buscando ? (
+                <Aviso
+                  icono="buscar"
+                  titulo={`No encontramos “${q.trim()}”`}
+                  texto="Revisa cómo está escrito, o crea el producto."
+                  accion={{ texto: 'Crear este producto', onClick: () => setForm({ producto: undefined }), icono: 'mas' }}
+                />
+              ) : filtro === 'bajos' ? (
+                // Buena noticia, no pantalla muerta: nada por comprar y un camino de vuelta.
+                <Aviso icono="libre" titulo="Nada se está acabando" texto="Todo tiene más de lo mínimo. Te avisamos aquí cuando algo baje." accion={{ texto: 'Ver todo el inventario', onClick: () => setFiltro('todo'), icono: 'inventario' }} />
+              ) : filtro === 'inactivos' ? (
+                <Aviso icono="inventario" titulo="No hay productos apagados" texto="Cuando apagues un producto, queda guardado aquí con su historial." accion={{ texto: 'Ver todo el inventario', onClick: () => setFiltro('todo'), icono: 'inventario' }} />
+              ) : (
+                <Aviso icono="inventario" titulo="Esta categoría está vacía" texto="Agrega el primer producto y su stock para empezar a controlarlo." accion={{ texto: 'Agregar producto', onClick: () => setForm({ producto: undefined }), icono: 'mas' }} />
+              )
             ) : (
               grupos.map(({ cat, items }) => {
                 const n = bajosPorCat.get(cat.id) ?? 0;

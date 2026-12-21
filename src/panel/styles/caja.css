@@ -373,3 +373,41 @@
   place-items: center;
   color: var(--libre);
 }
+
+/* ---------- Cifra viva (CifraViva.tsx): cuenta al cambiar y entra desde el lado del cambio ---------- */
+.cifra-viva {
+  display: inline-block;
+  font-variant-numeric: tabular-nums;
+}
+.cifra-viva--sube {
+  animation: cv-sube var(--d-3) var(--ease);
+}
+.cifra-viva--baja {
+  animation: cv-baja var(--d-3) var(--ease);
+}
+@keyframes cv-sube {
+  from {
+    opacity: 0.4;
+    transform: translateY(0.3em);
+  }
+}
+@keyframes cv-baja {
+  from {
+    opacity: 0.4;
+    transform: translateY(-0.3em);
+  }
+}
+
+/* Movimientos del turno: al abrir la lista, las filas entran en cascada corta (máx. 8 escalones) */
+.caja-movs[open] li {
+  animation: item-in var(--d-2) var(--ease) backwards;
+  animation-delay: calc(min(var(--i, 0), 8) * 30ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cifra-viva--sube,
+  .cifra-viva--baja,
+  .caja-movs[open] li {
+    animation: none;
+  }
+}

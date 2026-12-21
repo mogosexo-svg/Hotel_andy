@@ -239,3 +239,40 @@
   color: var(--brand);
   font-weight: 700;
 }
+
+/* ---------- Movimiento: las cifras entran en cascada y las barras crecen desde la base ---------- */
+.adm-cifras > * {
+  animation: item-in var(--d-3) var(--ease) backwards;
+}
+.adm-cifras > :nth-child(2) {
+  animation-delay: var(--escalonado);
+}
+.adm-cifras > :nth-child(3) {
+  animation-delay: calc(var(--escalonado) * 2);
+}
+.adm-cifras > :nth-child(4) {
+  animation-delay: calc(var(--escalonado) * 3);
+}
+.adm-gastos {
+  animation: item-in var(--d-3) var(--ease) calc(var(--escalonado) * 4) backwards;
+}
+.adm-dia {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  transition: opacity var(--d-1) var(--ease);
+  animation: adm-crece var(--d-3) var(--ease) backwards;
+  animation-delay: calc(min(var(--i, 0), 30) * 12ms + 120ms);
+}
+@keyframes adm-crece {
+  from {
+    opacity: 0;
+    transform: scaleY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .adm-cifras > *,
+  .adm-gastos,
+  .adm-dia {
+    animation: none;
+  }
+}

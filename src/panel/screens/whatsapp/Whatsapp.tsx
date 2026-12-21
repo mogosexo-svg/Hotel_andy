@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import '../../styles/whatsapp.css';
 import { Ayuda, Para } from '../../ui/Ayuda';
 import { atenderConversacion, enlaceWhatsapp, marcarVista, type PorAtender, type useWhatsapp } from '../../data/whatsapp';
@@ -6,6 +6,7 @@ import { hace } from '../../lib/format';
 import { Aviso, Boton, ErrorCarga, Skeleton } from '../../ui/kit';
 import { Icon } from '../../ui/Icon';
 import { useToast } from '../../ui/Toast';
+import { useFlip } from '../../ui/flip';
 
 type Datos = ReturnType<typeof useWhatsapp>;
 
@@ -32,6 +33,9 @@ export function Whatsapp({ datos }: { datos: Datos }) {
   }
 
   const vacio = porAtender.length === 0 && anuladas.length === 0;
+  // Atendido: la tarjeta se va con un fundido y las demás suben (FLIP).
+  const atenderRef = useRef<HTMLUListElement>(null);
+  useFlip(atenderRef, porAtender);
   return (
     <section className="pantalla pantalla--wa">
       <header className="pantalla__cab">
@@ -61,9 +65,9 @@ export function Whatsapp({ datos }: { datos: Datos }) {
       ) : (
         <>
           {porAtender.length > 0 && (
-            <ul className="wa-lista" aria-label="Clientes por atender">
+            <ul className="wa-lista" aria-label="Clientes por atender" ref={atenderRef}>
               {porAtender.map((c) => (
-                <li key={c.alertaId} className="card wa-card">
+                <li key={c.alertaId} data-flip={c.alertaId} className="card wa-card">
                   <div className="wa-card__cab">
                     <span className="wa-card__tel">
                       <Icon name="telefono" /> {c.telefono}

@@ -6,6 +6,7 @@ import { Boton } from '../../ui/kit';
 import { Icon } from '../../ui/Icon';
 import { centavosAInput, dolaresACentavos } from './logica';
 import { Estados, HojaCambio, Intro, useGuardar } from './ui';
+import { CifraViva } from '../caja/CifraViva';
 
 type Canal = 'directo' | 'booking' | 'airbnb';
 interface Objetivo {
@@ -243,7 +244,8 @@ function BotonPrecio({ sub, centavos, onClick, etiqueta }: { sub?: string; centa
       aria-label={`${etiqueta}: ${vacio ? 'sin precio, tocar para ponerlo' : dinero(centavos) + ', tocar para cambiarlo'}`}
     >
       {sub && <span className="cfg-pbtn__sub">{sub}</span>}
-      <span className="cfg-pbtn__val">{vacio ? 'Poner precio' : dinero(centavos)}</span>
+      {/* Al guardar un precio nuevo, la cifra cuenta hasta él: confirma el cambio sin otro aviso en pantalla. */}
+      <span className="cfg-pbtn__val">{vacio ? 'Poner precio' : <CifraViva valor={centavos} formato={dinero} />}</span>
     </button>
   );
 }

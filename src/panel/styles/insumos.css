@@ -1072,3 +1072,33 @@ p.ins-alerta .ico {
   font-size: var(--t-xl);
   font-variant-numeric: tabular-nums;
 }
+
+/* ---------- "Se está acabando": un anillo que se abre una sola vez al aparecer ---------- */
+.chip--avisa {
+  position: relative;
+}
+.chip--avisa::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 0 0 2px currentColor;
+  opacity: 0;
+  pointer-events: none;
+  animation: ins-avisa var(--d-3) var(--ease) 350ms;
+}
+@keyframes ins-avisa {
+  from {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.18, 1.45);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chip--avisa::after {
+    animation: none;
+  }
+}

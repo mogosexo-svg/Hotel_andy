@@ -93,3 +93,11 @@
     animation: none;
   }
 }
+
+/* Las tarjetas que se van (FLIP) se posicionan dentro de la lista */
+.wa-lista {
+  position: relative;
+  /* La fila que se va sale 32 px hacia el lado: que no abra un scroll horizontal en el celular. */
+  overflow-x: clip;
+  overflow-clip-margin: var(--s-2);
+}

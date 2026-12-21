@@ -16,6 +16,7 @@ import { Exito } from '../../ui/Exito';
 import { esUltimoPaso, pasoAnterior, siguientePaso } from '../../lib/pasos';
 import { HojaReporte } from './Reporte';
 import { ChipDif } from './ChipDif';
+import { DineroVivo } from './CifraViva';
 import { montoEditable } from '../comprobantes/logica';
 import { desdeTexto, enlaceWhatsApp, nombreTurno, quienCerro, textoSiguiente, tituloTurno, trozosMensaje } from './logica';
 
@@ -62,19 +63,27 @@ function Entrada({ resumen, titulo, sub, onReporte }: { resumen: ResumenCaja; ti
       <dl className="caja-cifras">
         <div>
           <dt>Efectivo</dt>
-          <dd>{dinero(resumen.efectivo_centavos)}</dd>
+          <dd>
+            <DineroVivo centavos={resumen.efectivo_centavos} />
+          </dd>
         </div>
         <div>
           <dt>Transferencias</dt>
-          <dd>{dinero(resumen.transferencia_centavos)}</dd>
+          <dd>
+            <DineroVivo centavos={resumen.transferencia_centavos} />
+          </dd>
         </div>
         <div className="caja-cifras__tarjeta">
           <dt>Tarjeta</dt>
-          <dd>{dinero(resumen.tarjeta_centavos)}</dd>
+          <dd>
+            <DineroVivo centavos={resumen.tarjeta_centavos} />
+          </dd>
         </div>
         <div className="caja-cifras__total">
           <dt>Total</dt>
-          <dd>{dinero(resumen.total_centavos)}</dd>
+          <dd>
+            <DineroVivo centavos={resumen.total_centavos} alAparecer />
+          </dd>
         </div>
       </dl>
       <details className="caja-movs">
@@ -87,7 +96,7 @@ function Entrada({ resumen, titulo, sub, onReporte }: { resumen: ResumenCaja; ti
         ) : (
           <ul>
             {resumen.movimientos.map((m, i) => (
-              <li key={i}>
+              <li key={i} style={{ ['--i' as string]: i }}>
                 <span className="caja-movs__hora">{m.hora}</span>
                 <span className="caja-movs__txt">
                   {m.concepto}

@@ -12,15 +12,18 @@ export function DonaGastos({ cats, total }: { cats: CategoriaConParte[]; total: 
   return (
     <figure className="card gas-dona">
       <svg viewBox="0 0 160 160" role="img" aria-label="Parte de cada categoría en el total de gastos">
-        <g transform="rotate(-90 80 80)" fill="none" strokeWidth="26">
-          {trozos.map((t, i) => {
-            const largo = (t.total / total) * LARGO;
-            const el = (
-              <circle key={t.clave} cx="80" cy="80" r={R} stroke={COLORES[i % COLORES.length]} strokeDasharray={`${Math.max(0, largo - 2)} ${LARGO}`} strokeDashoffset={-acum} />
-            );
-            acum += largo;
-            return el;
-          })}
+        {/* El aro entra girando un cuarto de vuelta y cada trozo aparece en orden (solo transform y opacity). */}
+        <g className="gas-dona__aro">
+          <g transform="rotate(-90 80 80)" fill="none" strokeWidth="26">
+            {trozos.map((t, i) => {
+              const largo = (t.total / total) * LARGO;
+              const el = (
+                <circle key={t.clave} className="gas-dona__trozo" style={{ ['--i' as string]: i }} cx="80" cy="80" r={R} stroke={COLORES[i % COLORES.length]} strokeDasharray={`${Math.max(0, largo - 2)} ${LARGO}`} strokeDashoffset={-acum} />
+              );
+              acum += largo;
+              return el;
+            })}
+          </g>
         </g>
         <text x="80" y="76" textAnchor="middle" className="gas-dona__t1">
           Total

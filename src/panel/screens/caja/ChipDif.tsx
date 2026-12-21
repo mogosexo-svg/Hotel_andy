@@ -12,7 +12,8 @@ export function ChipDif({ dif, grande }: { dif: number; grande?: boolean }) {
   const e = estadoDiferencia(dif);
   const c = CHIP[e.estado];
   return (
-    <span className={`chip ${c.clase} ${grande ? 'caja-dif' : ''}`}>
+    // `key` por estado: al pasar de Cuadra a Faltan (o al revés) el chip vuelve a entrar; mientras se teclea dentro del mismo estado, no salta.
+    <span key={grande ? e.estado : undefined} className={`chip ${c.clase} ${grande ? 'caja-dif' : ''}`}>
       <Icon name={c.icono} />
       {e.texto}
     </span>

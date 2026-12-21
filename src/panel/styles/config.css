@@ -587,3 +587,11 @@
   flex-wrap: wrap;
   gap: var(--s-2);
 }
+
+/* Precio baja/alta: las dos casillas siempre del mismo alto (aunque "Temporada baja" ocupe dos renglones) y la cifra abajo, alineada. */
+.cfg-precios--dos .cfg-precio {
+  align-items: stretch;
+}
+.cfg-precios--dos .cfg-pbtn {
+  align-content: space-between;
+}
