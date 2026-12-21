@@ -15,10 +15,13 @@ const CATALOGO_FOTOS = JSON.stringify(catalogoParaFlujo());
 
 // ── Ajustes compartidos ────────────────────────────────────────────────────────────────────────
 const GRAPH = 'https://graph.facebook.com/v23.0';
+// Proveedor de WhatsApp: WA_PROVEEDOR=meta (por defecto) o zernio. La guardia arma URL y cuerpo (armarEnvio);
+// aquí cada envío se bifurca a la credencial que toca. Las claves solo viven en las credenciales de n8n.
 const SUPA = '={{ $env.SUPABASE_URL }}';
 const rpc = (nombre) => `={{ $env.SUPABASE_URL }}/rest/v1/rpc/${nombre}`;
 const CRED_SUPA = { httpHeaderAuth: { id: '', name: 'Supabase secret (service_role)' } };
 const CRED_WA = { httpHeaderAuth: { id: '', name: 'WhatsApp Meta (Bearer)' } };
+const CRED_ZERNIO = { httpHeaderAuth: { id: '', name: 'Zernio (Bearer)' } };
 const CRED_CLAUDE = { anthropicApi: { id: '', name: 'Anthropic' } };
 const HOY = "$now.setZone('America/Guayaquil').toFormat('yyyy-MM-dd')";
 
@@ -28,7 +31,7 @@ const codigo = (cuerpo) => `${guardia}\n// ────────────�
 let x = 0;
 const nodo = (name, type, typeVersion, parameters, pos, extra = {}) => ({ parameters, name, type, typeVersion, position: pos ?? [(x += 260), 0], ...extra });
 const code = (name, cuerpo, pos, modo = 'runOnceForAllItems') => nodo(name, 'n8n-nodes-base.code', 2, { mode: modo, jsCode: codigo(cuerpo) }, pos);
-const http = (name, { method = 'POST', url, body, cred = CRED_SUPA, opciones = {}, extra = {} }, pos) =>
+const http = (name, { method = 'POST', url, body, cred = CRED_SUPA, opciones = {}, extra = {}, cabeceras }, pos) =>
   nodo(
     name,
     'n8n-nodes-base.httpRequest',
@@ -38,6 +41,7 @@ const http = (name, { method = 'POST', url, body, cred = CRED_SUPA, opciones = {
       url,
       authentication: 'genericCredentialType',
       genericAuthType: 'httpHeaderAuth',
+      ...(cabeceras ? { sendHeaders: true, headerParameters: { parameters: Object.entries(cabeceras).map(([name, value]) => ({ name, value })) } } : {}),
       ...(body ? { sendBody: true, specifyBody: 'json', jsonBody: body } : {}),
       options: { timeout: 15000, ...opciones },
     },
@@ -90,20 +94,60 @@ const switchPorRuta = (name, rutas, pos) =>
     pos,
   );
 
+const siIgual = (name, izquierda, derecha, pos) =>
+  nodo(
+    name,
+    'n8n-nodes-base.if',
+    2.2,
+    {
+      conditions: {
+        options: { caseSensitive: true, leftValue: '', typeValidation: 'loose', version: 2 },
+        conditions: [{ leftValue: izquierda, rightValue: derecha, operator: { type: 'string', operation: 'equals' } }],
+        combinator: 'and',
+      },
+      options: {},
+    },
+    pos,
+  );
+
+/**
+ * Un envío de WhatsApp por el proveedor configurado: [Armar] → ¿Zernio? → `nombre` (Meta) | `nombre · Zernio`.
+ * `armar` (opcional) es el código de un nodo por ítem que devuelve `g.armarEnvio(...)`; sin él, el ítem ya trae `envio`.
+ * Devuelve { nodos, entrada, salidas, conexiones } para cablearlo.
+ */
+function envioWa(nombre, { armar, neverError = true, extra = {} }, [px, py]) {
+  const nodos = [];
+  const conexiones = [];
+  const pregunta = `¿Por Zernio? (${nombre})`;
+  if (armar) {
+    nodos.push(code(`Armar envío (${nombre})`, `const j = $input.item.json;\nreturn { json: { ...j, envio: ${armar.trim()} } };`, [px, py], 'runOnceForEachItem'));
+    conexiones.push([`Armar envío (${nombre})`, pregunta]);
+  }
+  const d = armar ? 220 : 0;
+  nodos.push(siIgual(pregunta, '={{ $json.envio.proveedor }}', 'zernio', [px + d, py]));
+  const comun = { url: '={{ $json.envio.url }}', body: '={{ JSON.stringify($json.envio.body) }}', opciones: neverError ? { response: { response: { neverError: true } } } : {}, extra };
+  nodos.push(http(`${nombre} · Zernio`, { ...comun, cred: CRED_ZERNIO, cabeceras: { 'Idempotency-Key': `={{ $execution.id }}-${nombre.normalize('NFD').replace(/[^A-Za-z0-9]+/g, '-').toLowerCase()}-{{ $runIndex }}-{{ $itemIndex }}` } }, [px + d + 220, py - 90]));
+  nodos.push(http(nombre, { ...comun, cred: CRED_WA }, [px + d + 220, py + 90]));
+  conexiones.push([pregunta, `${nombre} · Zernio`, 0], [pregunta, nombre, 1]);
+  return { nodos, entrada: armar ? `Armar envío (${nombre})` : pregunta, salidas: [`${nombre} · Zernio`, nombre], conexiones };
+}
+/** Id del mensaje enviado en la respuesta de Meta o de Zernio (expresión de n8n). */
+const ID_ENVIADO = '(($json.messages && $json.messages[0] && $json.messages[0].id) || $json.messageId || null)';
+
 // ═══════════════ Flujo A · Asistente de WhatsApp (entrada) ═══════════════════════════════════════
 const preparar = `
-// Meta firma cada POST: sin firma válida no se procesa nada (alguien más está llamando al webhook).
+// Meta o Zernio firman cada POST: sin firma válida no se procesa nada (alguien más está llamando al webhook).
 const crypto = require('crypto');
 const req = $input.first();
 let crudo;
 try { crudo = await this.helpers.getBinaryDataBuffer(0, 'data'); } catch (e) { crudo = null; }
 if (!crudo) return [];
 const cabeceras = req.json.headers || {};
-if (!g.firmaValida(crudo, cabeceras['x-hub-signature-256'], $env.WA_APP_SECRET, crypto)) return [];
+if (!g.webhookValido($env, crudo, cabeceras, crypto)) return [];
 let body = req.json.body;
 if (!body || typeof body !== 'object') { try { body = JSON.parse(crudo.toString('utf8')); } catch (e) { return []; } }
 const hoy = ${HOY};
-return g.extraerMensajes(body).map((m) => {
+return g.extraerMensajes(body, g.proveedorWa($env)).map((m) => {
   const texto = g.limpiarEntrada(m.texto);
   return { json: { ...m, texto, hoy, hotel_id: $env.HOTEL_ID, inyeccion: g.detectarInyeccion(m.texto), pide_asesor: g.pideAsesor(m.texto), mensaje_modelo: g.envolverMensaje(m.texto) } };
 });`;
@@ -117,7 +161,7 @@ return $input.all().map((it, i) => {
   let ruta = 'bot';
   let motivo = null;
   if (!r.conversacion_id) ruta = 'error';                      // la base no respondió: lo ve una persona en el log de n8n
-  else if (r.duplicado) ruta = 'nada';                         // Meta reintentó el mismo mensaje
+  else if (r.duplicado) ruta = 'nada';                         // Meta o Zernio reintentó el mismo mensaje
   else if (m.tipo === 'imagen') ruta = 'comprobante';          // toda foto o PDF va a aprobación en el panel
   else if (r.atiende === 'persona') ruta = r.extranjero && r.nueva ? 'extranjero' : 'nada';
   else if (m.inyeccion.length) { ruta = 'asesor'; motivo = 'Mensaje sospechoso (' + m.inyeccion.join(', ') + '): revísalo antes de responder.'; }
@@ -135,7 +179,7 @@ return $input.all().map((it, i) => {
         ? 'Recibimos tu comprobante de la reserva ' + r.codigo + '. Una persona lo revisa y te confirmamos por aquí.'
         : 'Recibimos tu comprobante. Una persona lo revisa y te escribe por aquí.')
     : 'No pudimos guardar tu comprobante. Por favor vuelve a enviarlo como foto o PDF.';
-  return { json: { telefono: m.telefono, respuesta } };
+  return { json: { telefono: m.telefono, zernio_conversacion: m.zernio_conversacion, respuesta } };
 });`;
 
 const revisar = `
@@ -155,13 +199,13 @@ return $input.all().map((it, i) => {
   const f = g.extraerFotos(it.json.output, CATALOGO, Object.keys(previas));
   const r = g.revisarSalida(f.texto);
   if (!r.ok)
-    return { json: { telefono: m.telefono, respuesta: g.RESPUESTA_FALLO, ruta: 'bloqueada', motivo: 'Respuesta del asistente bloqueada (' + r.motivo + '): revisa la conversación.', hotel_id: m.hotel_id, fotos: [] } };
+    return { json: { telefono: m.telefono, zernio_conversacion: m.zernio_conversacion, respuesta: g.RESPUESTA_FALLO, ruta: 'bloqueada', motivo: 'Respuesta del asistente bloqueada (' + r.motivo + '): revisa la conversación.', hotel_id: m.hotel_id, fotos: [] } };
   if (f.claves.length) {
     memoria.fotos[m.telefono] = { ...previas };
     for (const c of f.claves) memoria.fotos[m.telefono][c] = ahora;
   }
   const fotos = g.mensajesFotos(f.claves, CATALOGO, '');
-  return { json: { telefono: m.telefono, respuesta: r.texto, ruta: 'enviar', fotos, foto_prueba: fotos.length ? fotos[0].link : '' } };
+  return { json: { telefono: m.telefono, zernio_conversacion: m.zernio_conversacion, respuesta: r.texto, ruta: 'enviar', fotos, foto_prueba: fotos.length ? fotos[0].link : '' } };
 });`;
 
 const armarFotos = `
@@ -171,7 +215,7 @@ const salida = [];
 $input.all().forEach((it, i) => {
   const m = $('Revisar respuesta').itemMatching(i).json;
   const base = ok(it.json) || !$env.WEB_URL_RESPALDO ? $env.WEB_URL : $env.WEB_URL_RESPALDO;
-  for (const f of m.fotos) salida.push({ json: { telefono: m.telefono, link: String(base || '').replace(/\\/+$/, '') + f.link, caption: f.caption } });
+  for (const f of m.fotos) salida.push({ json: { telefono: m.telefono, zernio_conversacion: m.zernio_conversacion, link: String(base || '').replace(/\\/+$/, '') + f.link, caption: f.caption } });
 });
 return salida;`;
 
@@ -183,6 +227,20 @@ const promptSistema =
       '{{HOY}}',
       "{{ $now.setZone('America/Guayaquil').setLocale('es').toFormat(\"cccc d 'de' LLLL 'de' yyyy\") }} ({{ $now.setZone('America/Guayaquil').toFormat('yyyy-MM-dd') }})",
     );
+
+const ENTRADAS_HERRAMIENTAS = ['accion', 'telefono', 'hotel_id', 'conversacion_wa', 'motivo', 'args'];
+
+// Envíos del asistente (Meta o Zernio según WA_PROVEEDOR)
+const envioFoto = envioWa(
+  'Enviar foto',
+  { armar: "g.armarEnvio($env, j, { tipo: 'imagen', link: j.link, caption: j.caption })", extra: { onError: 'continueRegularOutput' } },
+  [2940, -160],
+);
+const envioTexto = envioWa(
+  'Enviar WhatsApp',
+  { armar: "g.armarEnvio($env, j, { tipo: 'texto', texto: j.respuesta })", extra: { retryOnFail: true, maxTries: 3, waitBetweenTries: 2000 } },
+  [3060, 0],
+);
 
 x = 0;
 const A = [
@@ -262,10 +320,11 @@ return [{ json: { ok, challenge: ok ? String(q['hub.challenge'] || '') : 'token 
           // El teléfono sale de la conversación, nunca del modelo.
           telefono: "={{ $('Decidir').item.json.telefono }}",
           hotel_id: "={{ $('Decidir').item.json.hotel_id }}",
+          conversacion_wa: "={{ $('Decidir').item.json.zernio_conversacion || '' }}",
           motivo: '',
           args: "={{ JSON.stringify({ tipo_id: $fromAI('tipo_id', 'Id del tipo de habitación que devolvió disponibilidad', 'string'), entrada: $fromAI('entrada', 'Fecha de entrada AAAA-MM-DD', 'string'), salida: $fromAI('salida', 'Fecha de salida AAAA-MM-DD', 'string'), personas: $fromAI('personas', 'Número de personas, contando niños', 'number'), nombre: $fromAI('nombre', 'Nombre y apellido de quien reserva', 'string'), mascota: $fromAI('mascota', 'true si viaja con mascota', 'boolean'), consentimiento: $fromAI('consentimiento', 'true solo si el cliente aceptó que guardemos sus datos para la reserva', 'boolean') }) }}",
         },
-        schema: ['accion', 'telefono', 'hotel_id', 'motivo', 'args'].map((id) => ({ id, displayName: id, type: 'string', required: false, display: true, canBeUsedToMatch: true })),
+        schema: ENTRADAS_HERRAMIENTAS.map((id) => ({ id, displayName: id, type: 'string', required: false, display: true, canBeUsedToMatch: true })),
       },
     },
     [1660, -120],
@@ -284,10 +343,11 @@ return [{ json: { ok, challenge: ok ? String(q['hub.challenge'] || '') : 'token 
           accion: 'pasar',
           telefono: "={{ $('Decidir').item.json.telefono }}",
           hotel_id: "={{ $('Decidir').item.json.hotel_id }}",
+          conversacion_wa: "={{ $('Decidir').item.json.zernio_conversacion || '' }}",
           motivo: "={{ $fromAI('motivo', 'En una frase, qué necesita el cliente', 'string') }}",
           args: '{}',
         },
-        schema: ['accion', 'telefono', 'hotel_id', 'motivo', 'args'].map((id) => ({ id, displayName: id, type: 'string', required: false, display: true, canBeUsedToMatch: true })),
+        schema: ENTRADAS_HERRAMIENTAS.map((id) => ({ id, displayName: id, type: 'string', required: false, display: true, canBeUsedToMatch: true })),
       },
     },
     [1800, -120],
@@ -308,9 +368,24 @@ return [{ json: { ok, challenge: ok ? String(q['hub.challenge'] || '') : 'token 
     [2020, -360],
   ),
   llamarRpc('Pasar (bloqueada)', 'pasar_a_persona', '={{ JSON.stringify({ p_hotel: $json.hotel_id, p_telefono: $json.telefono, p_motivo: $json.motivo }) }}', [2280, -460]),
-  code('Aviso de fallo', `return $input.all().map((it, i) => ({ json: { telefono: $('Revisar respuesta').itemMatching(i).json.telefono, respuesta: g.RESPUESTA_FALLO } }));`, [2540, -460]),
+  code(
+    'Aviso de fallo',
+    `return $input.all().map((it, i) => {
+  const m = $('Revisar respuesta').itemMatching(i).json;
+  return { json: { telefono: m.telefono, zernio_conversacion: m.zernio_conversacion, respuesta: g.RESPUESTA_FALLO } };
+});`,
+    [2540, -460],
+  ),
 
-  // Comprobante: foto o PDF → Storage → aprobación en el panel (y aviso por WhatsApp a dueña y recepción)
+  // Comprobante: foto o PDF → Storage → aprobación en el panel (y aviso por WhatsApp a dueña y recepción).
+  // Meta: id de la foto → enlace temporal → bytes. Zernio: el enlace de sus servidores con su clave (la guardia ya
+  // descartó cualquier otro host).
+  siIgual('¿Foto por Zernio?', '={{ $json.proveedor }}', 'zernio', [1240, 0]),
+  http(
+    'Bajar foto · Zernio',
+    { method: 'GET', url: '={{ $json.media_url }}', cred: CRED_ZERNIO, opciones: { response: { response: { responseFormat: 'file' } } } },
+    [1660, 120],
+  ),
   http('Datos de la foto', { method: 'GET', url: `=${GRAPH}/{{ $json.media_id }}`, cred: CRED_WA }, [1400, 0]),
   http('Bajar foto', { method: 'GET', url: '={{ $json.url }}', cred: CRED_WA, opciones: { response: { response: { responseFormat: 'file' } } } }, [1660, 0]),
   nodo(
@@ -342,11 +417,18 @@ return [{ json: { ok, challenge: ok ? String(q['hub.challenge'] || '') : 'token 
 
   // Pasar a una persona (lo pidió o mensaje sospechoso)
   llamarRpc('Pasar a persona', 'pasar_a_persona', '={{ JSON.stringify({ p_hotel: $json.hotel_id, p_telefono: $json.telefono, p_motivo: $json.motivo }) }}', [1400, 220]),
-  code('Respuesta asesor', `return $input.all().map((it, i) => ({ json: { telefono: $('Decidir').itemMatching(i).json.telefono, respuesta: g.RESPUESTA_ASESOR } }));`, [1660, 220]),
-  code('Respuesta extranjero', `return $input.all().map((it) => ({ json: { telefono: it.json.telefono, respuesta: g.RESPUESTA_EXTRANJERO } }));`, [1400, 400]),
+  code(
+    'Respuesta asesor',
+    `return $input.all().map((it, i) => {
+  const m = $('Decidir').itemMatching(i).json;
+  return { json: { telefono: m.telefono, zernio_conversacion: m.zernio_conversacion, respuesta: g.RESPUESTA_ASESOR } };
+});`,
+    [1660, 220],
+  ),
+  code('Respuesta extranjero', `return $input.all().map((it) => ({ json: { telefono: it.json.telefono, zernio_conversacion: it.json.zernio_conversacion, respuesta: g.RESPUESTA_EXTRANJERO } }));`, [1400, 400]),
   code(
     'Respuesta otro',
-    `return $input.all().map((it) => ({ json: { telefono: it.json.telefono, respuesta: 'Por ahora leo solo mensajes de texto y fotos de comprobantes. ¿Me lo escribes, por favor?' } }));`,
+    `return $input.all().map((it) => ({ json: { telefono: it.json.telefono, zernio_conversacion: it.json.zernio_conversacion, respuesta: 'Por ahora leo solo mensajes de texto y fotos de comprobantes. ¿Me lo escribes, por favor?' } }));`,
     [1400, 560],
   ),
 
@@ -374,21 +456,11 @@ return [{ json: { ok, challenge: ok ? String(q['hub.challenge'] || '') : 'token 
     { onError: 'continueRegularOutput', alwaysOutputData: true },
   ),
   code('Armar fotos', armarFotos, [2720, -160]),
-  http(
-    'Enviar foto',
-    {
-      url: `=${GRAPH}/{{ $env.WA_PHONE_NUMBER_ID }}/messages`,
-      cred: CRED_WA,
-      body: "={{ JSON.stringify({ messaging_product: 'whatsapp', recipient_type: 'individual', to: $json.telefono.replace('+', ''), type: 'image', image: { link: $json.link, caption: $json.caption } }) }}",
-      opciones: { response: { response: { neverError: true } } },
-      extra: { onError: 'continueRegularOutput' },
-    },
-    [2940, -160],
-  ),
+  ...envioFoto.nodos,
   llamarRpc(
     'Guardar foto enviada',
     'registrar_mensaje_wa',
-    "={{ JSON.stringify({ p_hotel: $env.HOTEL_ID, p_telefono: $('Armar fotos').item.json.telefono, p_direccion: 'saliente', p_texto: '[foto] ' + $('Armar fotos').item.json.caption, p_wa_message_id: ($json.messages && $json.messages[0] && $json.messages[0].id) || null }) }}",
+    `={{ JSON.stringify({ p_hotel: $env.HOTEL_ID, p_telefono: $('Armar fotos').item.json.telefono, p_direccion: 'saliente', p_texto: '[foto] ' + $('Armar fotos').item.json.caption, p_wa_message_id: ${ID_ENVIADO} }) }}`,
     [3160, -160],
   ),
   code('Volver al texto', `return $('¿Con fotos?').all().map((it) => ({ json: it.json }));`, [3380, -160]),
@@ -396,21 +468,11 @@ return [{ json: { ok, challenge: ok ? String(q['hub.challenge'] || '') : 'token 
 
   // Salida única: todas las respuestas pasan por aquí
   nodo('Unir respuesta', 'n8n-nodes-base.noOp', 1, {}, [2800, 0]),
-  http(
-    'Enviar WhatsApp',
-    {
-      url: `=${GRAPH}/{{ $env.WA_PHONE_NUMBER_ID }}/messages`,
-      cred: CRED_WA,
-      body: "={{ JSON.stringify({ messaging_product: 'whatsapp', recipient_type: 'individual', to: $json.telefono.replace('+', ''), type: 'text', text: { body: $json.respuesta, preview_url: false } }) }}",
-      opciones: { response: { response: { neverError: true } } },
-      extra: { retryOnFail: true, maxTries: 3, waitBetweenTries: 2000 },
-    },
-    [3060, 0],
-  ),
+  ...envioTexto.nodos,
   llamarRpc(
     'Guardar enviado',
     'registrar_mensaje_wa',
-    "={{ JSON.stringify({ p_hotel: $env.HOTEL_ID, p_telefono: $('Unir respuesta').item.json.telefono, p_direccion: 'saliente', p_texto: $('Unir respuesta').item.json.respuesta, p_wa_message_id: ($json.messages && $json.messages[0] && $json.messages[0].id) || null }) }}",
+    `={{ JSON.stringify({ p_hotel: $env.HOTEL_ID, p_telefono: $('Unir respuesta').item.json.telefono, p_direccion: 'saliente', p_texto: $('Unir respuesta').item.json.respuesta, p_wa_message_id: ${ID_ENVIADO} }) }}`,
     [3320, 0],
   ),
 ];
@@ -426,7 +488,10 @@ const flujoA = flujo(
     ['Registrar mensaje', 'Decidir'],
     ['Decidir', 'Según el caso'],
     ['Según el caso', 'Asistente', 0],
-    ['Según el caso', 'Datos de la foto', 1],
+    ['Según el caso', '¿Foto por Zernio?', 1],
+    ['¿Foto por Zernio?', 'Bajar foto · Zernio', 0],
+    ['¿Foto por Zernio?', 'Datos de la foto', 1],
+    ['Bajar foto · Zernio', 'Guardar foto'],
     ['Según el caso', 'Pasar a persona', 2],
     ['Según el caso', 'Respuesta extranjero', 3],
     ['Según el caso', 'Respuesta otro', 4],
@@ -442,8 +507,9 @@ const flujoA = flujo(
     ['¿Con fotos?', 'Web principal arriba', 0],
     ['¿Con fotos?', 'Unir respuesta', 1],
     ['Web principal arriba', 'Armar fotos'],
-    ['Armar fotos', 'Enviar foto'],
-    ['Enviar foto', 'Guardar foto enviada'],
+    ['Armar fotos', envioFoto.entrada],
+    ...envioFoto.conexiones,
+    ...envioFoto.salidas.map((n) => [n, 'Guardar foto enviada']),
     ['Guardar foto enviada', 'Volver al texto'],
     ['Volver al texto', 'Esperar 2 s'],
     ['Esperar 2 s', 'Unir respuesta'],
@@ -458,8 +524,9 @@ const flujoA = flujo(
     ['Respuesta asesor', 'Unir respuesta'],
     ['Respuesta extranjero', 'Unir respuesta'],
     ['Respuesta otro', 'Unir respuesta'],
-    ['Unir respuesta', 'Enviar WhatsApp'],
-    ['Enviar WhatsApp', 'Guardar enviado'],
+    ['Unir respuesta', envioTexto.entrada],
+    ...envioTexto.conexiones,
+    ...envioTexto.salidas.map((n) => [n, 'Guardar enviado']),
   ]),
 );
 
@@ -469,13 +536,14 @@ const e = $input.first().json;
 let args = {};
 try { args = typeof e.args === 'string' ? JSON.parse(e.args || '{}') : (e.args || {}); } catch (err) { args = {}; }
 const telefono = g.normalizarTelefono(e.telefono);
+const zernio_conversacion = e.conversacion_wa || null;
 if (e.accion === 'pasar') {
   const motivo = g.limpiarEntrada(e.motivo).slice(0, 200) || 'El asistente pasó la conversación.';
   return [{ json: { ruta: 'pasar', hotel_id: e.hotel_id, telefono, motivo } }];
 }
 if (e.accion === 'apartar') {
   const r = g.prepararPrereserva(args, telefono, ${HOY});
-  return [{ json: r.ok ? { ruta: 'apartar', hotel_id: e.hotel_id, telefono, params: r.params } : { ruta: 'error', error: r.error } }];
+  return [{ json: r.ok ? { ruta: 'apartar', hotel_id: e.hotel_id, telefono, zernio_conversacion, params: r.params } : { ruta: 'error', error: r.error } }];
 }
 return [{ json: { ruta: 'error', error: 'Acción desconocida' } }];`;
 
@@ -498,7 +566,14 @@ if (cuenta.titular) lineas.push('A nombre de: ' + cuenta.titular);
 if (cuenta.documento) lineas.push('Cédula o RUC: ' + cuenta.documento);
 if (!cuenta.numero) lineas.push('Una persona de recepción te envía los datos de la cuenta por aquí.');
 lineas.push('Luego envía la foto del comprobante por este chat.');
-return [{ json: { telefono: $('Preparar herramienta').first().json.telefono, respuesta: lineas.join('\\n'), sin_cuenta: !cuenta.numero } }];`;
+const h = $('Preparar herramienta').first().json;
+return [{ json: { telefono: h.telefono, zernio_conversacion: h.zernio_conversacion, respuesta: lineas.join('\\n'), sin_cuenta: !cuenta.numero } }];`;
+
+const envioPago = envioWa(
+  'Enviar datos de pago',
+  { armar: "g.armarEnvio($env, j, { tipo: 'texto', texto: j.respuesta })", neverError: false, extra: { retryOnFail: true, maxTries: 3, waitBetweenTries: 2000 } },
+  [1820, -260],
+);
 
 x = 0;
 const B = [
@@ -506,7 +581,7 @@ const B = [
     'Lo llama el asistente',
     'n8n-nodes-base.executeWorkflowTrigger',
     1.1,
-    { workflowInputs: { values: ['accion', 'telefono', 'hotel_id', 'motivo', 'args'].map((name) => ({ name })) } },
+    { workflowInputs: { values: ENTRADAS_HERRAMIENTAS.map((name) => ({ name })) } },
     [0, 0],
   ),
   code('Preparar herramienta', prepararHerramienta, [260, 0]),
@@ -532,16 +607,7 @@ const B = [
     [1300, -260],
   ),
   code('Mensaje de pago', datosPago, [1560, -260]),
-  http(
-    'Enviar datos de pago',
-    {
-      url: `=${GRAPH}/{{ $env.WA_PHONE_NUMBER_ID }}/messages`,
-      cred: CRED_WA,
-      body: "={{ JSON.stringify({ messaging_product: 'whatsapp', to: $json.telefono.replace('+', ''), type: 'text', text: { body: $json.respuesta, preview_url: false } }) }}",
-      extra: { retryOnFail: true, maxTries: 3, waitBetweenTries: 2000 },
-    },
-    [1820, -260],
-  ),
+  ...envioPago.nodos,
   code(
     'Para el asistente (apartado)',
     `const p = $('Apartar').first().json;
@@ -574,8 +640,9 @@ const flujoB = flujo(
     ['¿Se apartó?', 'Cuenta del hotel', 0],
     ['¿Se apartó?', 'Para el asistente (no se pudo)', 1],
     ['Cuenta del hotel', 'Mensaje de pago'],
-    ['Mensaje de pago', 'Enviar datos de pago'],
-    ['Enviar datos de pago', 'Para el asistente (apartado)'],
+    ['Mensaje de pago', envioPago.entrada],
+    ...envioPago.conexiones,
+    ...envioPago.salidas.map((n) => [n, 'Para el asistente (apartado)']),
     ['Pasar', 'Para el asistente (pasado)'],
   ]),
 );
@@ -583,7 +650,6 @@ const flujoB = flujo(
 // ═══════════════ Flujo C · Avisos al equipo por plantilla ═══════════════════════════════════════
 const armarAvisos = `
 // Un mensaje por destinatario. Las alertas sin nadie con WhatsApp se quedan en el panel (y se reintentan 24 h).
-const idioma = $env.WA_PLANTILLA_IDIOMA || 'es';
 const salida = [];
 for (const it of $input.all()) {
   const a = it.json;
@@ -591,7 +657,7 @@ for (const it of $input.all()) {
   for (const destino of a.destinos || []) {
     const to = String(destino).replace(/\\D/g, '');
     if (!to) continue;
-    salida.push({ json: { alerta_id: a.alerta_id, plantilla: a.plantilla, mensaje: { messaging_product: 'whatsapp', to, type: 'template', template: { name: a.plantilla, language: { code: idioma }, components: g.componentesPlantilla(a.variables) } } } });
+    salida.push({ json: { alerta_id: a.alerta_id, plantilla: a.plantilla, envio: g.armarEnvio($env, { telefono: to }, { tipo: 'plantilla', nombre: a.plantilla, variables: a.variables }) } });
   }
 }
 return salida;`;
@@ -601,22 +667,20 @@ const enviadas = `
 const ok = new Set();
 $input.all().forEach((it, i) => {
   const r = it.json || {};
-  if (r.messages && r.messages[0] && r.messages[0].id) ok.add($('Armar mensajes').itemMatching(i).json.alerta_id);
+  if (g.idEnviado(it.json)) ok.add($('Armar mensajes').itemMatching(i).json.alerta_id);
 });
 return [...ok].map((alerta_id) => ({ json: { alerta_id } }));`;
+
+const envioPlantilla = envioWa('Enviar plantilla', {}, [780, 0]);
 
 x = 0;
 const C = [
   nodo('Cada minuto', 'n8n-nodes-base.scheduleTrigger', 1.2, { rule: { interval: [{ field: 'minutes', minutesInterval: 1 }] } }, [0, 0]),
   llamarRpc('Avisos pendientes', 'avisos_pendientes', '={{ JSON.stringify({ p_hotel: $env.HOTEL_ID, p_limite: 20 }) }}', [260, 0]),
   code('Armar mensajes', armarAvisos, [520, 0]),
-  http(
-    'Enviar plantilla',
-    { url: `=${GRAPH}/{{ $env.WA_PHONE_NUMBER_ID }}/messages`, cred: CRED_WA, body: '={{ JSON.stringify($json.mensaje) }}', opciones: { response: { response: { neverError: true } } } },
-    [780, 0],
-  ),
-  code('Las que salieron', enviadas, [1040, 0]),
-  llamarRpc('Marcar enviada', 'marcar_alerta_notificada', '={{ JSON.stringify({ p_alerta: $json.alerta_id }) }}', [1300, 0]),
+  ...envioPlantilla.nodos,
+  code('Las que salieron', enviadas, [1240, 0]),
+  llamarRpc('Marcar enviada', 'marcar_alerta_notificada', '={{ JSON.stringify({ p_alerta: $json.alerta_id }) }}', [1500, 0]),
 ];
 const flujoC = flujo(
   'WhatsApp · avisos al equipo',
@@ -624,8 +688,9 @@ const flujoC = flujo(
   conectar([
     ['Cada minuto', 'Avisos pendientes'],
     ['Avisos pendientes', 'Armar mensajes'],
-    ['Armar mensajes', 'Enviar plantilla'],
-    ['Enviar plantilla', 'Las que salieron'],
+    ['Armar mensajes', envioPlantilla.entrada],
+    ...envioPlantilla.conexiones,
+    ...envioPlantilla.salidas.map((n) => [n, 'Las que salieron']),
     ['Las que salieron', 'Marcar enviada'],
   ]),
 );

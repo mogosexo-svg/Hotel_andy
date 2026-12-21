@@ -181,6 +181,178 @@ describe('webhook de Meta', () => {
   });
 });
 
+describe('proveedor de WhatsApp (WA_PROVEEDOR)', () => {
+  it('por defecto Meta; Zernio solo si se pide', () => {
+    expect(g.proveedorWa({})).toBe('meta');
+    expect(g.proveedorWa(undefined)).toBe('meta');
+    expect(g.proveedorWa({ WA_PROVEEDOR: 'meta' })).toBe('meta');
+    expect(g.proveedorWa({ WA_PROVEEDOR: ' Zernio ' })).toBe('zernio');
+    expect(g.proveedorWa({ WA_PROVEEDOR: 'otro' })).toBe('meta');
+  });
+});
+
+describe('webhook de Zernio', () => {
+  const MEDIA = 'https://zernio.com/api/v1/whatsapp/media/m1';
+  const v1 = (message: object = {}, extra: object = {}) => ({
+    id: 'evt1',
+    event: 'message.received',
+    message: {
+      id: 'zm1',
+      conversationId: 'conv1',
+      platform: 'whatsapp',
+      platformMessageId: 'wamid.Z1',
+      direction: 'incoming',
+      text: 'hola',
+      attachments: [],
+      sender: { id: '593991234567', name: 'Ana', phoneNumber: '+593991234567' },
+      sentAt: '2026-12-08T10:00:00Z',
+      isRead: false,
+      ...message,
+    },
+    conversation: { id: 'conv1', platformConversationId: '593991234567', status: 'active' },
+    account: { id: 'acc1', accountId: 'acc1', platform: 'whatsapp', username: 'hotel' },
+    ...extra,
+  });
+  const v2 = (object: object = {}, extra: object = {}) => ({
+    id: 'evt2',
+    type: 'message.received',
+    apiVersion: 2,
+    createdAt: '2026-12-08T10:00:00Z',
+    data: {
+      zernioMessageId: 'zm2',
+      conversation: { id: 'conv2', platformConversationId: '593991234567', participantId: '593991234567', contactId: null },
+      object: { id: 'wamid.Z2', conversationId: 'conv2', accountId: 'acc1', platform: 'whatsapp', direction: 'incoming', message: 'buenas', senderName: 'Luis', senderPhoneNumber: '+593987654321', sentVia: null, ...object },
+    },
+    ...extra,
+  });
+
+  it('v1: texto con conversación y cuenta', () => {
+    const [m] = g.extraerMensajes(v1());
+    expect(m).toMatchObject({ proveedor: 'zernio', wa_id: 'wamid.Z1', telefono: '+593991234567', nombre: 'Ana', tipo: 'texto', texto: 'hola', zernio_conversacion: 'conv1', zernio_cuenta: 'acc1', media_id: null });
+  });
+  it('v2: texto', () => {
+    const [m] = g.extraerMensajes(v2());
+    expect(m).toMatchObject({ proveedor: 'zernio', wa_id: 'wamid.Z2', telefono: '+593987654321', nombre: 'Luis', tipo: 'texto', texto: 'buenas', zernio_conversacion: 'conv2', zernio_cuenta: 'acc1' });
+  });
+  it('comprobante: imagen o PDF de los servidores de Zernio; el texto va de pie', () => {
+    const [img] = g.extraerMensajes(v1({ text: 'mi pago', attachments: [{ type: 'image', url: MEDIA, mimeType: 'image/png' }] }));
+    expect(img).toMatchObject({ tipo: 'imagen', media_url: MEDIA, mime: 'image/png', texto: 'mi pago' });
+    const [pdf] = g.extraerMensajes(v2({ message: null, attachments: [{ type: 'file', url: 'https://api.zernio.com/v2/x', mimeType: 'application/pdf' }] }));
+    expect(pdf).toMatchObject({ tipo: 'imagen', mime: 'application/pdf', texto: '' });
+    const [sinMime] = g.extraerMensajes(v1({ text: null, attachments: [{ type: 'image', url: MEDIA }] }));
+    expect(sinMime.mime).toBe('image/jpeg');
+  });
+  it('un adjunto fuera de Zernio, audio o vacío es "otro" (la clave de Zernio no sale a otro host)', () => {
+    expect(g.extraerMensajes(v1({ attachments: [{ type: 'image', url: 'https://malo.test/a.jpg', mimeType: 'image/jpeg' }] }))[0]).toMatchObject({ tipo: 'otro', media_url: null });
+    expect(g.extraerMensajes(v1({ attachments: [{ type: 'image', url: 'https://zernio.com.malo.test/a.jpg' }] }))[0].tipo).toBe('otro');
+    expect(g.extraerMensajes(v1({ text: null, attachments: [{ type: 'audio', url: MEDIA, payload: { voice: true } }] }))[0].tipo).toBe('otro');
+    expect(g.extraerMensajes(v1({ text: '  ' }))[0].tipo).toBe('otro');
+  });
+  it('ignora salientes, otras plataformas, pruebas, standby, otros eventos y usuarios sin teléfono', () => {
+    expect(g.extraerMensajes(v1({ direction: 'outgoing' }))).toEqual([]);
+    expect(g.extraerMensajes(v1({ platform: 'instagram' }))).toEqual([]);
+    expect(g.extraerMensajes(v1({}, { test: true }))).toEqual([]);
+    expect(g.extraerMensajes(v1({}, { metadata: { standby: true } }))).toEqual([]);
+    expect(g.extraerMensajes({ ...v1(), event: 'message.delivered' })).toEqual([]);
+    expect(g.extraerMensajes(v1({ sender: { id: 'US.1349120865530274', businessScopedUserId: 'US.1349120865530274', phoneNumber: null } }))).toEqual([]);
+    expect(g.extraerMensajes(v2({ direction: 'outgoing' }))).toEqual([]);
+    expect(g.extraerMensajes(v2({}, { dataTruncated: true, data: { object: { id: 'w', type: 'message', conversationId: 'c', accountId: 'a' } } }))).toEqual([]);
+  });
+  it('con proveedor fijo solo acepta su formato', () => {
+    const meta = { object: 'whatsapp_business_account', entry: [{ changes: [{ value: { messages: [{ id: 'w', from: '593991234567', type: 'text', text: { body: 'x' } }] } }] }] };
+    expect(g.extraerMensajes(meta, 'zernio')).toEqual([]);
+    expect(g.extraerMensajes(v1(), 'meta')).toEqual([]);
+    expect(g.extraerMensajes(meta, 'meta')[0].proveedor).toBe('meta');
+    expect(g.extraerMensajes(v1(), 'zernio')).toHaveLength(1);
+  });
+
+  const crudo = JSON.stringify(v1());
+  it('firma v1: X-Zernio-Signature en hex', () => {
+    const hex = createHmac('sha256', 'secreto').update(crudo).digest('hex');
+    expect(g.firmaZernioValida(crudo, { 'x-zernio-signature': hex }, 'secreto', crypto)).toBe(true);
+    expect(g.firmaZernioValida(Buffer.from(crudo), { 'x-zernio-signature': hex.toUpperCase() }, 'secreto', crypto)).toBe(true);
+    expect(g.firmaZernioValida(crudo + ' ', { 'x-zernio-signature': hex }, 'secreto', crypto)).toBe(false);
+    expect(g.firmaZernioValida(crudo, { 'x-zernio-signature': hex }, '', crypto)).toBe(false);
+    expect(g.firmaZernioValida(crudo, {}, 'secreto', crypto)).toBe(false);
+  });
+  it('firma v2: Standard Webhooks con 5 minutos de margen', () => {
+    const ts = '1765188000';
+    const firmar = (clave: Buffer | string) => 'v1,' + createHmac('sha256', clave).update(`msg_1.${ts}.${crudo}`).digest('base64');
+    const cab = (sig: string, t = ts) => ({ 'webhook-id': 'msg_1', 'webhook-timestamp': t, 'webhook-signature': sig });
+    const ahora = Number(ts) + 60;
+    expect(g.firmaZernioValida(crudo, cab(firmar('secreto')), 'secreto', crypto, ahora)).toBe(true);
+    expect(g.firmaZernioValida(crudo, cab('v1,xxx ' + firmar('secreto')), 'secreto', crypto, ahora)).toBe(true);
+    const bytes = Buffer.from('clave-en-bytes');
+    expect(g.firmaZernioValida(crudo, cab(firmar(bytes)), 'whsec_' + bytes.toString('base64'), crypto, ahora)).toBe(true);
+    expect(g.firmaZernioValida(crudo, cab(firmar('otro')), 'secreto', crypto, ahora)).toBe(false);
+    expect(g.firmaZernioValida(crudo, cab(firmar('secreto')), 'secreto', crypto, Number(ts) + 301)).toBe(false);
+    expect(g.firmaZernioValida(crudo, { ...cab(firmar('secreto')), 'webhook-id': '' }, 'secreto', crypto, ahora)).toBe(false);
+  });
+  it('webhookValido usa la firma del proveedor configurado', () => {
+    const hex = createHmac('sha256', 'z').update(crudo).digest('hex');
+    const meta = 'sha256=' + createHmac('sha256', 'm').update(crudo).digest('hex');
+    const cab = { 'x-zernio-signature': hex, 'x-hub-signature-256': meta };
+    expect(g.webhookValido({ WA_APP_SECRET: 'm' }, crudo, cab, crypto)).toBe(true);
+    expect(g.webhookValido({ WA_PROVEEDOR: 'zernio', ZERNIO_WEBHOOK_SECRET: 'z' }, crudo, cab, crypto)).toBe(true);
+    expect(g.webhookValido({ WA_PROVEEDOR: 'zernio', ZERNIO_WEBHOOK_SECRET: 'z' }, crudo, { 'x-hub-signature-256': meta }, crypto)).toBe(false);
+    expect(g.webhookValido({ WA_PROVEEDOR: 'zernio', WA_APP_SECRET: 'm' }, crudo, cab, crypto)).toBe(false);
+  });
+});
+
+describe('armarEnvio', () => {
+  const META = { WA_PHONE_NUMBER_ID: '123', WA_PLANTILLA_IDIOMA: 'es' };
+  const ZER = { WA_PROVEEDOR: 'zernio', ZERNIO_ACCOUNT_ID: 'acc1', WA_PLANTILLA_IDIOMA: 'es' };
+  const destino = { telefono: '+593991234567', zernio_conversacion: 'conv1' };
+  it('Meta: texto, foto con pie y plantilla a la Cloud API', () => {
+    expect(g.armarEnvio(META, destino, { tipo: 'texto', texto: 'hola' })).toEqual({
+      proveedor: 'meta',
+      url: 'https://graph.facebook.com/v23.0/123/messages',
+      body: { messaging_product: 'whatsapp', recipient_type: 'individual', to: '593991234567', type: 'text', text: { body: 'hola', preview_url: false } },
+    });
+    expect(g.armarEnvio(META, destino, { tipo: 'imagen', link: 'https://w.test/wa/a.jpg', caption: 'Suite' }).body).toMatchObject({ type: 'image', image: { link: 'https://w.test/wa/a.jpg', caption: 'Suite' } });
+    expect(g.armarEnvio(META, { telefono: '593990000001' }, { tipo: 'plantilla', nombre: 'stock_bajo', variables: ['Agua'] }).body).toEqual({
+      messaging_product: 'whatsapp',
+      recipient_type: 'individual',
+      to: '593990000001',
+      type: 'template',
+      template: { name: 'stock_bajo', language: { code: 'es' }, components: [{ type: 'body', parameters: [{ type: 'text', text: 'Agua' }] }] },
+    });
+  });
+  it('Zernio: responde en la conversación por /v2/messages', () => {
+    expect(g.armarEnvio(ZER, destino, { tipo: 'texto', texto: 'hola' })).toEqual({
+      proveedor: 'zernio',
+      url: 'https://api.zernio.com/v2/messages',
+      body: { conversationId: 'conv1', message: 'hola', linkPreview: false },
+    });
+    expect(g.armarEnvio(ZER, destino, { tipo: 'imagen', link: 'https://w.test/wa/a.jpg', caption: 'Suite' }).body).toEqual({
+      conversationId: 'conv1',
+      attachmentUrl: 'https://w.test/wa/a.jpg',
+      attachmentType: 'image',
+      message: 'Suite',
+    });
+  });
+  it('Zernio: sin conversación va por cuenta y teléfono; la plantilla siempre al teléfono', () => {
+    expect(g.armarEnvio(ZER, { telefono: '0991234567' }, { tipo: 'texto', texto: 'x' }).body).toEqual({ accountId: 'acc1', to: '+593991234567', message: 'x', linkPreview: false });
+    expect(g.armarEnvio(ZER, destino, { tipo: 'plantilla', nombre: 'stock_bajo', variables: ['Agua'] }).body).toEqual({
+      accountId: 'acc1',
+      to: '+593991234567',
+      template: { name: 'stock_bajo', language: 'es', components: [{ type: 'body', parameters: [{ type: 'text', text: 'Agua' }] }] },
+    });
+    expect(g.armarEnvio({ ...ZER, ZERNIO_API_URL: 'https://api.zernio.com/v2/' }, destino, { tipo: 'texto', texto: 'x' }).url).toBe('https://api.zernio.com/v2/messages');
+  });
+  it('la clave nunca va en la petición', () => {
+    const s = JSON.stringify(g.armarEnvio({ ...ZER, ZERNIO_API_KEY: 'sk_secreta' }, destino, { tipo: 'texto', texto: 'x' }));
+    expect(s).not.toContain('sk_secreta');
+  });
+  it('idEnviado entiende las dos respuestas', () => {
+    expect(g.idEnviado({ messages: [{ id: 'wamid.1' }] })).toBe('wamid.1');
+    expect(g.idEnviado({ conversationId: 'c', messageId: 'wamid.2' })).toBe('wamid.2');
+    expect(g.idEnviado({ messageIds: ['wamid.3'] })).toBe('wamid.3');
+    expect(g.idEnviado({ error: { message: 'x' } })).toBeNull();
+    expect(g.idEnviado(null)).toBeNull();
+  });
+});
+
 describe('fotos de los cuartos', () => {
   const cat = {
     doble_deluxe: { nombre: 'Doble deluxe', fotos: ['doble_deluxe-1.jpg', 'doble_deluxe-2.jpg'] },
