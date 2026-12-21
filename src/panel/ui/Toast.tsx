@@ -7,6 +7,8 @@ interface ToastItem {
   texto: string;
   error?: boolean;
   saliendo?: boolean;
+  /** Cuánto dura en pantalla: la barrita de "Deshacer" se vacía en ese tiempo. */
+  ms: number;
   deshacer?: () => void | Promise<void>;
 }
 
@@ -28,11 +30,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const api = useMemo<ToastApi>(() => {
-    const poner = (t: Omit<ToastItem, 'id'>, ms: number) => {
+    const poner = (t: Omit<ToastItem, 'id' | 'ms'>, ms: number) => {
       const id = ++seq.current;
       // Móvil: un aviso a la vez (el nuevo reemplaza al anterior). Escritorio: hasta 3.
       const max = window.matchMedia('(min-width: 1024px)').matches ? 3 : 1;
-      setItems((l) => [...l.slice(Math.max(0, l.length - (max - 1))), { ...t, id }]);
+      setItems((l) => [...l.slice(Math.max(0, l.length - (max - 1))), { ...t, id, ms }]);
       window.setTimeout(() => quitar(id), ms);
     };
     return {
@@ -46,7 +48,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div className="toasts" role="status" aria-live="polite">
         {items.map((t) => (
-          <div key={t.id} className={`toast ${t.error ? 'toast--error' : ''} ${t.saliendo ? 'toast--sale' : ''}`}>
+          <div key={t.id} className={`toast ${t.error ? 'toast--error' : ''} ${t.saliendo ? 'toast--sale' : ''}`} style={{ ['--toast-ms' as string]: `${t.ms}ms` }}>
             {t.error ? <Icon name="alerta" /> : <Icon name="check" className="toast__ok" />}
             <span className="toast__texto">{sinEmoji(t.texto)}</span>
             {t.deshacer && (
@@ -61,6 +63,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 <Icon name="deshacer" size="sm" /> Deshacer
               </button>
             )}
+            {/* Cuánto tiempo queda para deshacer: una barrita que se vacía (solo transform) */}
+            {t.deshacer && <span className="toast__tiempo" aria-hidden="true" />}
           </div>
         ))}
       </div>

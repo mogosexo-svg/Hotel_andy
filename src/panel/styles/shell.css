@@ -361,10 +361,20 @@
   line-height: calc(1.35rem - 4px);
   text-align: center;
 }
+/* "Habitaciones" es la etiqueta más larga de la barra del celular: en 390 px cada pestaña mide ~74 px.
+   Medido con Manrope (vitrina): a 12.5 px y -0.045em ocupa ~72 px; la pastilla usa toda la pestaña para que no se salga. */
 @media (max-width: 480px) {
+  .riel {
+    left: var(--s-2);
+    right: var(--s-2);
+  }
+  .riel ul::before {
+    border-inline: 0;
+    border-radius: 18px;
+  }
   .riel__item {
-    font-size: 0.875rem;
-    letter-spacing: -0.01em;
+    font-size: 0.78125rem;
+    letter-spacing: -0.045em;
   }
 }
 
@@ -422,8 +432,8 @@
     flex-direction: column;
     align-items: stretch;
     padding: var(--s-4) var(--s-2) var(--s-3);
-    /* Alto de cada botón: se encoge en pantallas bajas para que "Salir" siempre quepa. */
-    --riel-h: clamp(3.5rem, calc((100dvh - 19rem) / 8), 5rem);
+    /* Alto de cada botón: reparte el alto entre todas las secciones del rol (--n-d) para que "Salir" siempre quepa sin esconder ninguna. */
+    --riel-h: clamp(2.75rem, calc((100dvh - 16rem) / var(--n-d, 8)), 5rem);
     overflow-y: auto;
     scrollbar-width: none;
   }

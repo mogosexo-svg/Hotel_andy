@@ -64,14 +64,10 @@
 }
 .quien__acciones {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  /* Dos botones lado a lado solo si caben enteros; si no, uno debajo del otro (nunca texto cortado) */
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
   gap: var(--s-2);
   margin-top: var(--s-3);
-}
-@media (max-width: 380px) {
-  .quien__acciones {
-    grid-template-columns: 1fr;
-  }
 }
 
 /* Lista Ocupadas */
@@ -259,10 +255,3 @@
   justify-content: center;
 }
 
-/* "Habitaciones" es la etiqueta más larga de la barra del celular: letra un poco más apretada para que no pise a la vecina */
-@media (max-width: 480px) {
-  .riel__item {
-    font-size: 0.8125rem;
-    letter-spacing: -0.035em;
-  }
-}
