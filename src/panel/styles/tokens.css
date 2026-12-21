@@ -126,7 +126,7 @@
   --chispa: 1rem;
 
   --nav-h: 4.5rem;
-  --side-w: 6.5rem;
+  --side-w: 7.25rem; /* "Administración" y "Habitaciones" caben enteras dentro de la pastilla */
 }
 
 /* Si la persona pide menos transparencia, el vidrio pasa a blanco opaco (contraste primero) */

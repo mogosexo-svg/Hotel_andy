@@ -9,8 +9,9 @@
   justify-content: space-between;
   gap: var(--s-3) var(--s-4);
 }
+/* 12rem: en 390 px el título y "? Ayuda" comparten fila (antes Ayuda bajaba sola y empujaba el contenido) */
 .pantalla__cab > div:first-child {
-  flex: 1 1 18rem;
+  flex: 1 1 12rem;
   min-width: 0;
 }
 .pantalla__para {
@@ -1200,10 +1201,73 @@
   }
 }
 
+/* ---------- Cambio de estado de una habitación (en vivo o al tocar una acción) ----------
+   1) el color nuevo se extiende desde el punto de la esquina, 2) el chip entra con la palabra nueva,
+   3) el anillo de pulso marca el borde. Todo con transform y opacity, menos de 450 ms. */
+.cuarto__ola {
+  position: absolute;
+  top: calc(var(--s-3) - 0.75rem);
+  right: calc(var(--s-3) - 0.75rem);
+  z-index: 0;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--c);
+  opacity: 0;
+  pointer-events: none;
+  animation: cuarto-ola var(--d-4) var(--ease) both;
+}
+.cuarto > :not(.cuarto__ola, .cuarto__pulso) {
+  position: relative;
+  z-index: 1;
+}
+@keyframes cuarto-ola {
+  from {
+    opacity: 0.32;
+    transform: scale(0.25);
+  }
+  to {
+    opacity: 0;
+    transform: scale(16);
+  }
+}
+.cuarto.is-pulso .chip {
+  animation: chip-cambia var(--d-3) var(--resorte) 60ms both;
+}
+.cuarto.is-pulso .chip .ico {
+  animation: chip-ico var(--d-3) var(--resorte) 120ms both;
+}
+.cuarto.is-pulso::after {
+  animation: pop var(--d-2) var(--resorte);
+}
+@keyframes chip-cambia {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.92);
+  }
+}
+@keyframes chip-ico {
+  from {
+    transform: rotate(-60deg) scale(0.6);
+  }
+}
+/* Limpieza: al empezar, el chip ("Limpiando") y el botón ("Listo") entran en su sitio */
+.tarea .chip,
+.tarea > .btn--huge {
+  animation: chip-cambia var(--d-3) var(--resorte) both;
+}
+
+/* Dentro de cada piso, las habitaciones aparecen una tras otra; --i lo hereda del piso (entrada escalonada de .edificio) */
+.piso__cuartos > li {
+  animation: item-in var(--d-3) var(--ease) backwards;
+  animation-delay: calc(var(--i, 0) * 45ms + min(var(--j, 0), 6) * 30ms + 60ms);
+}
+
 /* ---------- Menos movimiento: nada se desplaza ni brilla de más; las fotos se quedan quietas ---------- */
 @media (prefers-reduced-motion: reduce) {
   .celebra,
-  .reco__foco::after {
+  .reco__foco::after,
+  .cuarto__ola {
     display: none;
   }
   .tfoto:active,

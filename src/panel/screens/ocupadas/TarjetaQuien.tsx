@@ -3,7 +3,7 @@ import { useAcciones, type CuentaReserva } from '../../data/acciones';
 import { cargarEstadia } from '../../data/ocupadas';
 import type { ReservaCuarto } from '../../data/cuartos';
 import { usePerfil } from '../../data/sesion';
-import { dinero, fechaCorta } from '../../lib/format';
+import { dinero, fechaCorta, hoyEC } from '../../lib/format';
 import { horaIngreso } from '../../lib/ocupadas';
 import { Boton, Skeleton } from '../../ui/kit';
 import { Saldo } from './Saldo';
@@ -65,7 +65,7 @@ export function TarjetaQuien({
         </div>
         <div>
           <dt>Sale</dt>
-          <dd>{`${fechaCorta(reserva.salida)} · ${hora}`.replace(/ · $/, '')}</dd>
+          <dd>{`${reserva.salida === hoyEC() ? 'Hoy' : fechaCorta(reserva.salida)} · ${hora}`.replace(/ · $/, '')}</dd>
         </div>
         {cuenta === undefined ? (
           <div>

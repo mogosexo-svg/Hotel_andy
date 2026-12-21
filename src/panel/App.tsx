@@ -237,7 +237,7 @@ function Shell() {
   return (
     <div className={`shell ${solo ? 'shell--solo' : ''}`}>
       {!solo && (
-        <nav className="riel" aria-label="Secciones">
+        <nav className="riel" aria-label="Secciones" style={{ ['--n-d' as string]: paginas.length }}>
           <a
             href={`#/${paginas[0].id}`}
             className="riel__marca"

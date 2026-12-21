@@ -96,7 +96,8 @@ export function Limpieza() {
                     </span>
                     <span className="tarea__desde">{hace(c.estadoDesde)}</span>
                   </div>
-                  <ChipEstado estado={c.estado} />
+                  {/* key = estado: al pasar de "Por limpiar" a "Limpiando" el chip y el botón entran de nuevo */}
+                  <ChipEstado key={c.estado} estado={c.estado} />
                 </div>
                 {(f.llega_hoy || f.proxima_llegada) && (
                   <p className={`tarea__llega ${f.llega_hoy ? 'is-hoy' : ''}`}>
@@ -105,11 +106,11 @@ export function Limpieza() {
                   </p>
                 )}
                 {trabajando ? (
-                  <Boton huge block icono="libre" cargando={ocupados.has(f.habitacion_id)} onClick={() => void correr(f, () => acc.listo({ id: f.habitacion_id, numero: f.numero }))}>
+                  <Boton key="listo" huge block icono="libre" cargando={ocupados.has(f.habitacion_id)} onClick={() => void correr(f, () => acc.listo({ id: f.habitacion_id, numero: f.numero }))}>
                     Listo
                   </Boton>
                 ) : (
-                  <Boton huge block icono="limpiando" cargando={ocupados.has(f.habitacion_id)} onClick={() => void correr(f, () => acc.empezar({ id: f.habitacion_id, numero: f.numero }))}>
+                  <Boton key="empezar" huge block icono="limpiando" cargando={ocupados.has(f.habitacion_id)} onClick={() => void correr(f, () => acc.empezar({ id: f.habitacion_id, numero: f.numero }))}>
                     Empezar
                   </Boton>
                 )}

@@ -91,11 +91,11 @@ export function Mapa() {
                   <b>{piso}</b>
                 </h2>
                 <ul className="piso__cuartos">
-                  {lista.map((c) => {
+                  {lista.map((c, j) => {
                     const r = enCurso.get(c.id);
                     const l = llegaHoy.get(c.id);
                     return (
-                      <li key={c.id}>
+                      <li key={c.id} style={{ ['--j' as string]: j }}>
                         <button
                           type="button"
                           className={`cuarto e-${c.estado} ${pulsos.has(c.id) ? 'is-pulso' : ''} ${filtro && filtro !== c.estado ? 'is-tenue' : ''}`}
@@ -119,6 +119,8 @@ export function Mapa() {
                             </span>
                           )}
                           <span className="cuarto__pulso" aria-hidden="true" />
+                          {/* Al cambiar de estado, el color nuevo se extiende desde el punto de la esquina */}
+                          {pulsos.has(c.id) && <span className="cuarto__ola" aria-hidden="true" />}
                         </button>
                       </li>
                     );

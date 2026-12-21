@@ -19,7 +19,13 @@ export function HojaCuarto({ cuarto, onCerrar }: { cuarto: Cuarto; onCerrar: () 
   const { rol } = usePerfil();
   const { enCurso, llegaHoy, cuartos, refrescar } = useCuartos();
   const acc = useAcciones();
-  const [vista, setVista] = useState<Vista>('menu');
+  const [vista, setVistaBase] = useState<Vista>('menu');
+  // La primera vista entra con la hoja; solo los cambios de vista se deslizan.
+  const [cambio, setCambio] = useState(false);
+  const setVista = (v: Vista) => {
+    setCambio(true);
+    setVistaBase(v);
+  };
   const [ocupado, setOcupado] = useState<AccionId | null>(null);
   // "Agregar pago" y "Ver la cuenta" abren la hoja de la reserva, la misma de Reservas.
   const [sub, setSub] = useState<'pago' | 'cuenta' | null>(null);
@@ -58,6 +64,8 @@ export function HojaCuarto({ cuarto, onCerrar }: { cuarto: Cuarto; onCerrar: () 
 
   return (
     <Hoja titulo={titulo} onCerrar={onCerrar}>
+      {/* Cada vista entra desde el lado al que se va: los formularios desde la derecha, "Atrás" desde la izquierda */}
+      <div key={vista} className={cambio ? `hoja__vista ${vista === 'menu' ? 'hoja__vista--atras' : ''}` : undefined}>
       {vista === 'menu' && (
         <>
           <div className="hoja__meta">
@@ -137,6 +145,7 @@ export function HojaCuarto({ cuarto, onCerrar }: { cuarto: Cuarto; onCerrar: () 
       )}
 
       {vista === 'danio' && <FormDanio cuarto={ref} onAtras={() => setVista('menu')} onHecho={onCerrar} />}
+      </div>
     </Hoja>
   );
 }

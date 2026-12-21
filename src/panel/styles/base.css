@@ -360,10 +360,25 @@ button.card:hover {
   display: flex;
   align-items: flex-end;
   justify-content: center;
+  animation: aparece var(--d-2) var(--ease);
+}
+/* El velo va aparte para que, al arrastrar la hoja, se aclare solo el fondo (--velo) y no la hoja */
+.hoja-fondo::before {
+  content: '';
+  position: absolute;
+  inset: 0;
   background: rgb(10 27 46 / 0.32);
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
-  animation: aparece var(--d-2) var(--ease);
+  opacity: var(--velo, 1);
+  transition: opacity var(--d-2) var(--ease);
+  pointer-events: none;
+}
+.hoja-fondo.is-arrastre::before {
+  transition: none; /* mientras el dedo arrastra, el velo lo sigue sin retraso */
+}
+.hoja-fondo > .hoja {
+  position: relative;
 }
 .hoja {
   width: 100%;
@@ -381,10 +396,30 @@ button.card:hover {
 }
 .hoja__asa {
   width: 2.5rem;
-  height: 0.25rem;
+  height: 0.3125rem;
   margin: 0 auto var(--s-4);
   border-radius: 99px;
   background: var(--line-strong);
+  transition: transform var(--d-1) var(--ease), background-color var(--d-1) var(--ease);
+}
+/* Zona de agarre: asa + cabecera. En el celular se arrastra hacia abajo para cerrar (touch-action la deja al gesto). */
+.hoja__agarre {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: calc(var(--s-3) * -1) calc(var(--s-5) * -1) 0;
+  padding: var(--s-3) var(--s-5) 0;
+  background: var(--surface);
+  touch-action: none;
+}
+@media (max-width: 699px) {
+  .hoja__agarre {
+    cursor: grab;
+  }
+}
+.hoja__agarre:active .hoja__asa {
+  background: var(--ink-3);
+  transform: scaleX(1.25);
 }
 .hoja__cabeza {
   display: flex;
@@ -428,6 +463,20 @@ button.card:hover {
 .hoja--sale .hoja {
   transform: translateY(24px);
   transition: transform 200ms var(--ease-in);
+}
+/* Vistas dentro de una hoja (menú → formulario → menú) */
+.hoja__vista {
+  --vx: 20px;
+  animation: hoja-vista var(--d-2) var(--ease) backwards;
+}
+.hoja__vista--atras {
+  --vx: -20px;
+}
+@keyframes hoja-vista {
+  from {
+    opacity: 0;
+    transform: translateX(var(--vx));
+  }
 }
 @keyframes aparece {
   from {
@@ -522,8 +571,9 @@ button.card:hover {
   font-weight: 600;
 }
 .toast .btn {
+  flex: none;
   min-height: var(--touch);
-  padding: 0 var(--s-4);
+  padding: 0 var(--s-3);
   background: var(--brand-soft);
   color: var(--brand);
 }
@@ -532,6 +582,41 @@ button.card:hover {
 }
 .toast .btn:hover {
   background: var(--agua-suave);
+}
+/* Celular: el aviso usa todo el ancho para que la frase quepa en una o dos líneas junto a "Deshacer" */
+@media (max-width: 1023px) {
+  .toast {
+    width: 100%;
+  }
+}
+.toast:has(.toast__tiempo) {
+  position: relative;
+  overflow: hidden;
+}
+/* Tiempo para deshacer: se vacía de derecha a izquierda durante lo que dura el aviso */
+.toast__tiempo {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--agua);
+  transform-origin: left;
+  animation: toast-tiempo var(--toast-ms, 7000ms) linear forwards;
+}
+@keyframes toast-tiempo {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+/* Con menos movimiento la barra queda quieta y llena: el botón "Deshacer" sigue ahí el mismo tiempo */
+@media (prefers-reduced-motion: reduce) {
+  .toast__tiempo {
+    animation: none;
+  }
 }
 .toast--sale {
   animation: toast-out var(--d-2) var(--ease-in) forwards; /* el toast se desmonta justo al terminar */
