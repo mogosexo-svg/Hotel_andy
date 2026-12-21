@@ -69,7 +69,8 @@ const faqLd = {
   mainEntity: preguntas(c).map((x) => ({ '@type': 'Question', name: x.q, acceptedAnswer: { '@type': 'Answer', text: x.a } })),
 };
 ---
-<Web title={`${h.nombre}, hotel de playa en ${h.ciudad}`} description={descripcion} og={ogUrl} jsonld={[hotelLd, faqLd]}>
+<Web title={`${h.nombre}, hotel de playa en ${h.ciudad}`} description={descripcion} og={ogUrl} jsonld={[hotelLd, faqLd]} conHero>
+  <div class="progreso" aria-hidden="true"></div>
   <Nav nombre={h.nombre} />
   <main id="contenido">
     <Hero c={c} />

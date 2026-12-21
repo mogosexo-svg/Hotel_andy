@@ -6,8 +6,9 @@ import '../styles/web.css';
 import Icono from '../components/web/Icono.astro';
 import { cargarCatalogo, waUrl } from '../components/web/catalogo';
 
-interface Props { title: string; description: string; og?: string; jsonld?: object[] }
-const { title, description, og, jsonld = [] } = Astro.props;
+// conHero: el WhatsApp flotante arranca oculto (el hero ya tiene el suyo) y aparece al bajar.
+interface Props { title: string; description: string; og?: string; jsonld?: object[]; conHero?: boolean }
+const { title, description, og, jsonld = [], conHero = false } = Astro.props;
 const c = await cargarCatalogo();
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const wa = waUrl(c, `Hola, quiero información para reservar en ${c.hotel.nombre}.`);
@@ -49,7 +50,7 @@ const mapaBorde = encodeURIComponent(
     </svg>
     <a class="saltar" href="#contenido">Saltar al contenido</a>
     <slot />
-    <a class="wa-flotante vidrio" href={wa} target="_blank" rel="noopener" aria-label="Escríbenos por WhatsApp">
+    <a class:list={['wa-flotante vidrio', conHero && 'oculto']} href={wa} target="_blank" rel="noopener" aria-label="Escríbenos por WhatsApp">
       <Icono n="chat" tam={22} />
       <span>WhatsApp</span>
     </a>

@@ -20,7 +20,7 @@ const inicial = (s: string) => s.trim().charAt(0).toUpperCase();
       <p class="lead rv">La nota viene de Booking, de huéspedes que se alojaron en el hotel.</p>
     </div>
     <div class="res-foto">
-      <Foto nombre="terraza-3" widths={[480, 800, 1100]} sizes="(min-width: 900px) 56vw, 92vw" />
+      <Foto nombre="terraza-3" class="revela" widths={[480, 800, 1100]} sizes="(min-width: 900px) 56vw, 92vw" />
       <a class="btn btn-vidrio vidrio res-google" href={g?.mapas ?? busca} target="_blank" rel="noopener"><span>{g ? 'Reseñas de Google' : 'Ver reseñas en Google'}</span><Icono n="flecha" tam={16} /></a>
       <div class="res-tarjeta vidrio rv">
         <div class="res-notas">
