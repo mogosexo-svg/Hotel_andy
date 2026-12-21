@@ -29,10 +29,34 @@ function contar(el: HTMLElement, fin: number, dec: number) {
 // El mapa aparece cuando carga; mientras tanto (o si falla) se ve el fondo con el nombre del hotel.
 document.querySelector<HTMLIFrameElement>('[data-mapa]')?.addEventListener('load', (e) => (e.target as HTMLElement).classList.add('on'));
 
-// El WhatsApp flotante se aparta mientras se llena la reserva para no tapar los botones.
+// El WhatsApp flotante espera a que pase el hero (que ya tiene su botón y donde taparía la tarjeta de precios)
+// y se aparta mientras se llena la reserva para no tapar sus botones.
 const wa = document.querySelector('.wa-flotante');
-const res = document.querySelector('[data-reserva]');
-if (wa && res) new IntersectionObserver(([e]) => wa.classList.toggle('oculto', e.isIntersecting && e.intersectionRatio > 0.15), { threshold: [0, 0.15, 0.3] }).observe(res);
+const zonas = { hero: !!document.querySelector('[data-hero]'), reserva: false };
+const pintarFijos = () => wa?.classList.toggle('oculto', zonas.hero || zonas.reserva);
+const vigilar = (sel: string, zona: keyof typeof zonas, umbral: number) => {
+  const el = document.querySelector(sel);
+  if (!el) return;
+  new IntersectionObserver(([e]) => {
+    zonas[zona] = e.isIntersecting && e.intersectionRatio > umbral;
+    pintarFijos();
+  }, { threshold: [0, umbral, 0.3] }).observe(el);
+};
+// En el hero cuenta mientras su parte baja (donde están los botones) siga a la vista.
+vigilar('[data-hero]', 'hero', 0.25);
+vigilar('[data-reserva]', 'reserva', 0.15);
+pintarFijos();
+
+// Navegación: marca la sección donde está el visitante.
+const enlaces = new Map($$<HTMLAnchorElement>('.nav-enlaces a').map((a) => [a.hash.slice(1), a]));
+const secciones = [...enlaces.keys()].map((id) => document.getElementById(id)).filter((x): x is HTMLElement => !!x);
+if (secciones.length) {
+  const marcarNav = new IntersectionObserver((es) => es.forEach((e) => {
+    if (!e.isIntersecting) return;
+    enlaces.forEach((a, id) => (id === e.target.id ? a.setAttribute('aria-current', 'location') : a.removeAttribute('aria-current')));
+  }), { rootMargin: '-45% 0px -50% 0px' });
+  secciones.forEach((s) => marcarNav.observe(s));
+}
 
 // Onda en los botones: el brillo de agua nace donde entra el cursor.
 document.addEventListener('pointermove', (e) => {

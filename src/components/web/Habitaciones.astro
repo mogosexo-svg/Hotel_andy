@@ -25,20 +25,21 @@ const grupos = [
   {grupos.map((g) => (
   <div class="grupo">
   <h3 class="grupo-tit rv">{g.titulo}<span>{g.tipos.length} {g.tipos.length === 1 ? 'tipo' : 'tipos'}</span></h3>
-  <ul class="cuartos">
+  <ul class="cuartos" data-cant={Math.min(g.tipos.length, 3)}>
     {g.tipos.map((t) => {
       const fs = fotosDeTipo(t.clave);
       return (
         <li class="cuarto rv">
           <button type="button" class="cuarto-btn" data-visor aria-haspopup="dialog" aria-label={`Ver fotos de ${t.nombre}`}>
             {fs.length ? (
-              <Foto nombre={fs[0]} class="cuarto-foto" widths={[400, 700, 1000]} sizes="(min-width: 900px) 45vw, 92vw" />
+              <Foto nombre={fs[0]} class="cuarto-foto revela" widths={[400, 700, 1000]} sizes="(min-width: 900px) 45vw, 92vw" />
             ) : (
               <div class="cuarto-foto cuarto-sin"><Icono n="ola" tam={40} /><span>Foto próximamente</span></div>
             )}
+            {fs.length > 1 && <span class="cuarto-ver vidrio" aria-hidden="true"><span>Ver {fs.length} fotos</span><Icono n="der" tam={16} /></span>}
             <span class="cuarto-cap vidrio">
               <span class="cuarto-nombre">{t.nombre}</span>
-              <span class="cuarto-meta">Hasta {t.max_personas} huéspedes{fs.length > 1 ? `, ${fs.length} fotos` : ''}</span>
+              <span class="cuarto-meta">Hasta {t.max_personas} huéspedes</span>
               {t.desde_centavos != null && <span class="cuarto-precio">Desde <strong class="num">{dinero(t.desde_centavos)}</strong></span>}
             </span>
           </button>

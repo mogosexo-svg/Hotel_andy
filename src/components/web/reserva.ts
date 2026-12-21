@@ -263,16 +263,34 @@ if (root) {
   }));
   // Volver a "fechas" desde personas conserva lo elegido; si cambiaron las personas, se repintan los precios.
 
-  // Paso 4: datos y envío
+  // Paso 4: datos y envío. El error se marca en el campo que hay que corregir y se borra apenas lo corrigen.
+  const errDatos = datos.querySelector<HTMLElement>('[data-error]')!;
+  errDatos.id = 'r-error-datos';
+  const campoMal = (nombre: string, msg: string) => {
+    const c = datos.querySelector<HTMLInputElement>(`[name=${nombre}]`)!;
+    c.setAttribute('aria-invalid', 'true');
+    c.setAttribute('aria-describedby', errDatos.id);
+    c.focus();
+    error(datos, msg);
+  };
+  const limpiarCampo = (e: Event) => {
+    const c = e.target as HTMLInputElement;
+    if (c.getAttribute('aria-invalid') !== 'true') return;
+    c.removeAttribute('aria-invalid');
+    c.removeAttribute('aria-describedby');
+    error(datos, '');
+  };
+  datos.addEventListener('input', limpiarCampo);
+  datos.addEventListener('change', limpiarCampo);
   datos.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!elegido) return;
     const f = new FormData(datos);
     const nombre = String(f.get('nombre') ?? '').trim();
     const telefono = String(f.get('telefono') ?? '').trim();
-    if (nombre.length < 2) return error(datos, 'Escribe tu nombre.');
-    if (telefono.replace(/\D/g, '').length < 7) return error(datos, 'Revisa tu número de teléfono.');
-    if (!f.get('consentimiento')) return error(datos, 'Necesitamos tu permiso para guardar tus datos (aviso de privacidad).');
+    if (nombre.length < 2) return campoMal('nombre', 'Escribe tu nombre para saber a nombre de quién guardamos la habitación.');
+    if (telefono.replace(/\D/g, '').length < 7) return campoMal('telefono', 'El número parece incompleto: escríbelo con al menos 7 dígitos, como en WhatsApp.');
+    if (!f.get('consentimiento')) return campoMal('consentimiento', 'Para guardar tu pre-reserva necesitamos tu permiso: marca la casilla del aviso de privacidad.');
     error(datos, '');
     ocupado(datos, true);
     const enviar = datos.querySelector<HTMLButtonElement>('[type=submit]')!;
