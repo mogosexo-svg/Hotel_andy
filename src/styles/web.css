@@ -153,12 +153,13 @@ a { color: inherit; }
 }
 
 /* Entrada del hero (carga) */
-.js .hero-cuerpo > *, .js .hero-tarjeta { animation: entra 0.9s var(--ease) both; }
+/* --intro: con la animación de carga (Web.astro) el hero arranca cuando sube la cortina. */
+.js .hero-cuerpo > *, .js .hero-tarjeta { animation: entra 0.9s var(--ease) both; animation-delay: var(--intro, 0s); }
 .js .hero-cuerpo > :nth-child(2) { animation: none; }
-.js .hero-cuerpo > :nth-child(3) { animation-delay: 0.5s; }
-.js .hero-cuerpo > :nth-child(4) { animation-delay: 0.65s; }
-.js .hero-tarjeta { animation-delay: 0.8s; }
-.js .hero h1 .w > span { transform: none; animation: palabra 1s var(--ease) both; animation-delay: calc(var(--i) * 90ms + 150ms); }
+.js .hero-cuerpo > :nth-child(3) { animation-delay: calc(0.5s + var(--intro, 0s)); }
+.js .hero-cuerpo > :nth-child(4) { animation-delay: calc(0.65s + var(--intro, 0s)); }
+.js .hero-tarjeta { animation-delay: calc(0.8s + var(--intro, 0s)); }
+.js .hero h1 .w > span { transform: none; animation: palabra 1s var(--ease) both; animation-delay: calc(var(--i) * 90ms + 150ms + var(--intro, 0s)); }
 @keyframes entra { from { opacity: 0; transform: translateY(24px); } }
 @keyframes palabra { from { transform: translateY(108%); } }
 
