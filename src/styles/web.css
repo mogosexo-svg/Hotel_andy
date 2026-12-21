@@ -226,6 +226,15 @@ a { color: inherit; }
 .cuartos { display: grid; grid-template-columns: 1fr; gap: 20px; }
 @media (min-width: 700px) { .cuartos { grid-template-columns: repeat(2, 1fr); } }
 @media (min-width: 1100px) { .cuartos { grid-template-columns: repeat(3, 1fr); } }
+/* La grilla se adapta a cuántos tipos hay en el grupo: sin columnas vacías. Con menos tarjetas, fotos más apaisadas para no crecer de alto. */
+@media (min-width: 700px) {
+  .cuartos[data-cant='1'] { grid-template-columns: 1fr; }
+  .cuartos[data-cant='1'] .cuarto-foto { aspect-ratio: 21 / 9; }
+}
+@media (min-width: 1100px) {
+  .cuartos[data-cant='2'] { grid-template-columns: repeat(2, 1fr); }
+  .cuartos[data-cant='2'] .cuarto-foto { aspect-ratio: 16 / 10; }
+}
 .cuarto-btn { position: relative; display: block; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; border-radius: var(--r); text-align: left; color: inherit; font: inherit; }
 .cuarto-foto { aspect-ratio: 4 / 3.2; transition: transform 0.5s var(--ease); }
 .cuarto-btn:hover .cuarto-foto img { transform: scale(1.05); }

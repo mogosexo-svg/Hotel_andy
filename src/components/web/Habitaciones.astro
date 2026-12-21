@@ -25,7 +25,7 @@ const grupos = [
   {grupos.map((g) => (
   <div class="grupo">
   <h3 class="grupo-tit rv">{g.titulo}<span>{g.tipos.length} {g.tipos.length === 1 ? 'tipo' : 'tipos'}</span></h3>
-  <ul class="cuartos">
+  <ul class="cuartos" data-cant={Math.min(g.tipos.length, 3)}>
     {g.tipos.map((t) => {
       const fs = fotosDeTipo(t.clave);
       return (
